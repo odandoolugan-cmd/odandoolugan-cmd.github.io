@@ -17,6 +17,12 @@
             return 0;
         },
         inferencia: function(datos) {
+                evaluarAnalisis: function(datos) {
+            return this.inferencia(datos);
+        },
+                evaluarAnalisis: function(datos) {
+            return this.inferencia(datos);
+        },
             let capa1 = [];
             Object.values(datos).forEach(v => {
                 if (typeof v === 'number') capa1.push(this.ternario(v, 30, 70));
