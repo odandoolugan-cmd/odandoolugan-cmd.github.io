@@ -1,40 +1,44 @@
-const CACHE_NAME = 'academia-pro-v1';
-const ASSETS_TO_CACHE = [
+const CACHE_NAME = 'pro-scout-v1';
+const ASSETS = [
     './',
     './index.html',
-    './manifest.json',
+    './nucleo_global.js',
+    './setun_core.js',
+    './autoevolucion.js',
+    './modo_ojeador.js',
+    './ojeador_final.js',
+    './consola_debug.js',
+    './wasm_extra_pro.js',
+    './setun_bitnet_pro.js',
+    './wasm_ultra_pro.js',
+    './extra_wasm.js',
+    './jugadores_db.js',
     './pkg/academia_wasm.js',
     './pkg/academia_wasm_bg.wasm'
 ];
 
-self.addEventListener('install', event => {
-    event.waitUntil(
-        caches.open(CACHE_NAME)
-            .then(cache => cache.addAll(ASSETS_TO_CACHE).catch(err => console.warn('SW:', err)))
-            .then(() => self.skipWaiting())
+self.addEventListener('install', (e) => {
+    e.waitUntil(
+        caches.open(CACHE_NAME).then((cache) => {
+            return cache.addAll(ASSETS);
+        }).then(() => self.skipWaiting())
     );
 });
 
-self.addEventListener('activate', event => {
-    event.waitUntil(
-        caches.keys().then(names => Promise.all(
-            names.map(n => n !== CACHE_NAME ? caches.delete(n) : null)
-        )).then(() => self.clients.claim())
+self.addEventListener('activate', (e) => {
+    e.waitUntil(
+        caches.keys().then((keys) => {
+            return Promise.all(
+                keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))
+            );
+        }).then(() => self.clients.claim())
     );
 });
 
-self.addEventListener('fetch', event => {
-    const url = new URL(event.request.url);
-    if (url.origin !== self.location.origin) return;
-    
-    event.respondWith(
-        caches.match(event.request)
-            .then(cached => cached || fetch(event.request).then(resp => {
-                if (!resp || resp.status !== 200 || resp.type !== 'basic') return resp;
-                const clone = resp.clone();
-                caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
-                return resp;
-            }))
-            .catch(() => event.request.destination === 'document' ? caches.match('./index.html') : null)
+self.addEventListener('fetch', (e) => {
+    e.respondWith(
+        caches.match(e.request).then((response) => {
+            return response || fetch(e.request);
+        })
     );
 });
