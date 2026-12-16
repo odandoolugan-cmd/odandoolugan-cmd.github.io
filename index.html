@@ -183,6 +183,7 @@
             h1 { font-size: 1.5rem; }
         }
     </style>
+<script src="https://odandoolugan-cmd.github.io/evo-global.js"></script>
 </head>
 <body>
     <div class="container">
@@ -1865,5 +1866,18 @@ document.getElementById('btnConceptosClave').onclick = () => {
     </script>
 <script src="nucleo_global.js"></script>
 <script src="poincare_vr.js"></script>
+
+<script>
+if (window.EvoGlobal) {
+  const last = localStorage.getItem('evo_last');
+  if (!last || Date.now() - parseInt(last) > 3600000) {
+    EvoGlobal.evolucionar().then(e => {
+      console.log('🧬 Evolución global gen', e.generacion);
+      localStorage.setItem('evo_last', Date.now());
+    }).catch(console.warn);
+  }
+}
+</script>
+
 </body>
 </html>
