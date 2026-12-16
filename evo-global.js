@@ -3,28 +3,32 @@
 // ═══════════════════════════════════════════════════════════
 (function () {
   const WORKER_URL = "https://tiny-shape-8e6e.odandoolugan.workers.dev";
-  const STATE_URL  = "https://raw.githubusercontent.com/odandoolugan-cmd/Periodico-/main/evolution_state.json";
+  const RAW_BASE = "https://raw.githubusercontent.com/odandoolugan-cmd/Periodico-/main/";
 
-  async function leerEstado() {
+  async function leerArchivo(nombre) {
     try {
-      const r = await fetch(STATE_URL + "?t=" + Date.now());
+      const r = await fetch(RAW_BASE + nombre + "?t=" + Date.now());
       if (!r.ok) return null;
       return await r.json();
     } catch (e) { return null; }
   }
 
-  async function escribirEstado(estado, mensaje) {
+  async function escribirArchivo(nombre, contenido, mensaje) {
     const r = await fetch(WORKER_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        contenido: JSON.stringify(estado, null, 2),
-        mensaje: mensaje || "Autoevolucion global"
+        archivo: nombre,
+        contenido: JSON.stringify(contenido, null, 2),
+        mensaje: mensaje || ("Autoevolucion " + nombre)
       })
     });
     if (!r.ok) throw new Error("Worker HTTP " + r.status);
     return await r.json();
   }
+
+  async function leerEstado() { return leerArchivo("evolution_state.json"); }
+  async function obtenerConfig() { return leerArchivo("config_evolucion.json"); }
 
   async function evolucionar() {
     let estado = await leerEstado();
@@ -35,7 +39,7 @@
     estado.ultima_evolucion = new Date().toISOString();
     estado.historial = (estado.historial || []).slice(-20);
     estado.historial.push({ gen: estado.generacion, ts: estado.ultima_evolucion });
-    await escribirEstado(estado, "Autoevolucion global gen " + estado.generacion);
+    await escribirArchivo("evolution_state.json", estado, "Autoevolucion global gen " + estado.generacion);
     return estado;
   }
 
@@ -53,9 +57,24 @@
     const latMedia = s.latenciaTotal / s.llamadas;
     const pesoLat = Math.max(0, 1 - latMedia / 30000);
     estado.pesos[proveedor] = +(tasa * 0.7 + pesoLat * 0.3).toFixed(3);
-    await escribirEstado(estado, "Autoevolucion: peso actualizado " + proveedor);
+    await escribirArchivo("evolution_state.json", estado, "Autoevolucion: peso actualizado " + proveedor);
     return estado;
   }
 
-  window.EvoGlobal = { leerEstado, escribirEstado, evolucionar, registrarExito };
+  async function proponerCambio(archivo, contenido, mensaje) {
+    const PERMITIDOS = ["config_evolucion.json", "prompts.json", "weights.json", "evolution_state.json"];
+    if (!PERMITIDOS.includes(archivo)) throw new Error("Archivo no permitido: " + archivo);
+    return await escribirArchivo(archivo, contenido, mensaje);
+  }
+
+  window.EvoGlobal = {
+    leerEstado,
+    leerArchivo,
+    escribirArchivo,
+    obtenerConfig,
+    evolucionar,
+    registrarExito,
+    reportarProveedor: registrarExito,
+    proponerCambio
+  };
 })();
