@@ -78,3 +78,28 @@
     proponerCambio
   };
 })();
+
+// ═══════════════════════════════════════════════════════════
+// 🔌 AGENT-REACH GLOBAL (para cualquier web)
+// ═══════════════════════════════════════════════════════════
+(function () {
+  if (!window.EvoGlobal) return;
+  const AR = {
+    async buscar(tema) {
+      const t = encodeURIComponent(tema || 'Ecuador');
+      const t0 = Date.now();
+      const resultados = await Promise.allSettled([
+        fetch(`https://api.github.com/search/repositories?q=${t}&per_page=5`).then(r => r.json()).then(d => (d.items || []).map(i => ({ titulo: i.full_name, resumen: i.description || '', fuente: 'GitHub', api: 'GitHub', url: i.html_url, fecha: new Date(i.updated_at || Date.now()).toLocaleDateString('es-ES') }))).catch(() => []),
+        fetch(`https://es.wikipedia.org/w/api.php?action=query&list=search&srsearch=${t}&format=json&origin=*&srlimit=5`).then(r => r.json()).then(d => (d.query?.search || []).map(i => ({ titulo: i.title, resumen: i.snippet || '', fuente: 'Wikipedia', api: 'Wikipedia', url: 'https://es.wikipedia.org/wiki/' + encodeURIComponent(i.title), fecha: new Date().toLocaleDateString('es-ES') }))).catch(() => []),
+        fetch(`https://hn.algolia.com/api/v1/search?query=${t}&hitsPerPage=10`).then(r => r.json()).then(d => (d.hits || []).map(i => ({ titulo: i.title || i.story_title, resumen: (i.story_text || '').substring(0, 200), fuente: 'Hacker News', api: 'Hacker News', url: i.url, fecha: new Date(i.created_at).toLocaleDateString('es-ES') }))).catch(() => [])
+      ]);
+      const noticias = [].concat(...resultados.map(r => r.value || []));
+      const ms = Date.now() - t0;
+      if (window.EvoGlobal) {
+        try { await EvoGlobal.registrarExito('Agent-Reach', true, ms); } catch (e) {}
+      }
+      return { noticias, ms, total: noticias.length };
+    }
+  };
+  window.EvoGlobal.buscarAgentReach = AR.buscar;
+})();
