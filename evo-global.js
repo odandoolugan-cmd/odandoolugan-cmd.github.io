@@ -103,3 +103,56 @@
   };
   window.EvoGlobal.buscarAgentReach = AR.buscar;
 })();
+
+// ═══════════════════════════════════════════════════════════
+// 🧠 CONCIENCIA DEL SISTEMA (self-awareness)
+// ═══════════════════════════════════════════════════════════
+(function () {
+  if (!window.EvoGlobal) return;
+
+  EvoGlobal.consciencia = async function () {
+    const e = await EvoGlobal.leerEstado();
+    const c = await EvoGlobal.obtenerConfig();
+    const p = await EvoGlobal.leerArchivo("prompts.json");
+    const pesos = e?.pesos || {};
+    const top = Object.entries(pesos).sort((a, b) => b[1] - a[1])[0] || null;
+    const historial = (e?.historial || []).slice(-5);
+    return {
+      identidad: "Soy EvoGlobal, sistema de autoevolución compartido de 9 webs.",
+      generacion: e?.generacion || 0,
+      ultima_evolucion: e?.ultima_evolucion || null,
+      mejor_proveedor: top ? top[0] : null,
+      mejor_peso: top ? top[1] : null,
+      pesos: pesos,
+      proveedor_stats: e?.proveedor_stats || {},
+      umbral_calidad: c?.umbralCalidad ?? null,
+      max_palabras: c?.maxPalabras ?? null,
+      proveedores_prioritarios: c?.proveedoresPrioritarios || [],
+      prompts_generacion: p?.generacion ?? null,
+      historial: historial
+    };
+  };
+
+  // Widget flotante de conciencia (para todas las webs)
+  EvoGlobal.montarWidget = function () {
+    if (document.getElementById('evo-pill')) return;
+    const el = document.createElement('div');
+    el.id = 'evo-pill';
+    el.style.cssText = 'position:fixed;bottom:10px;left:10px;z-index:99999;background:#0f172a;color:#a7f3d0;padding:8px 12px;border-radius:16px;font-family:Inter,sans-serif;font-size:11px;line-height:1.4;box-shadow:0 4px 12px rgba(0,0,0,.35);border:1px solid #10b981;max-width:260px;cursor:pointer;';
+    el.innerHTML = '🧬 <span id="evo-gen">…</span> · ⚡ <span id="evo-top">…</span><br><span id="evo-meta" style="opacity:.75;">Cargando conciencia…</span>';
+    el.title = 'Haz clic para ver la conciencia completa del sistema';
+    el.onclick = async () => {
+      const c = await EvoGlobal.consciencia();
+      alert(JSON.stringify(c, null, 2));
+    };
+    document.body.appendChild(el);
+
+    (async () => {
+      const c = await EvoGlobal.consciencia();
+      document.getElementById('evo-gen').textContent = 'Gen ' + c.generacion;
+      document.getElementById('evo-top').textContent = c.mejor_proveedor ? `${c.mejor_proveedor} ${c.mejor_peso}` : '—';
+      const meta = document.getElementById('evo-meta');
+      meta.textContent = `última: ${c.ultima_evolucion ? new Date(c.ultima_evolucion).toLocaleString('es-ES') : '—'} · umbral ${c.umbral_calidad ?? '—'}`;
+    })();
+  };
+})();
