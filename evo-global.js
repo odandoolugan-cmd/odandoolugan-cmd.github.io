@@ -288,3 +288,145 @@
     return registro;
   };
 })();
+
+// ═══════════════════════════════════════════════════════════
+// 🤖 AGENTE AUTOVOLUTIVO (Capa 3) — Híbrido
+// Cambios seguros: automáticos. Cambios importantes: requieren confirmación.
+// ═══════════════════════════════════════════════════════════
+(function () {
+  if (!window.EvoGlobal) return;
+
+  const RUTAS = ['config_evolucion.json', 'prompts.json', 'weights.json', 'evolution_state.json'];
+  const COOLDOWN_MS = 60 * 60 * 1000;
+
+  const esSeguro = (accion) => {
+    // Cambios seguros: reordenar proveedores, registrar historial
+    if (accion.tipo === 'reordenar_proveedores') return true;
+    if (accion.tipo === 'corregir_umbral_extremo') return true;
+    return false;
+  };
+
+  EvoGlobal.agentePensar = async function () {
+    const c = await EvoGlobal.consciencia();
+    const acciones = [];
+    const pesos = c.pesos || {};
+    const top = Object.entries(pesos).sort((a, b) => b[1] - a[1])[0] || ['—', 0];
+
+    // Regla 1: reordenar proveedores prioritarios (SEGURO)
+    if (top[0] && top[0] !== 'Agent-Reach-Fallback' && (pesos['Agent-Reach-Fallback'] || 0) > 0.9) {
+      acciones.push({
+        tipo: 'reordenar_proveedores',
+        seguro: true,
+        motivo: 'Agent-Reach-Fallback tiene peso alto y no es prioritario',
+        archivo: 'config_evolucion.json',
+        cambio: { proveedoresPrioritarios: ['Agent-Reach-Fallback', ...(c.proveedores_prioritarios || []).filter(p => p !== 'Agent-Reach-Fallback')] }
+      });
+    }
+
+    // Regla 2: corregir umbral extremo (SEGURO)
+    if ((c.umbral_calidad ?? 0.75) > 0.9) {
+      acciones.push({
+        tipo: 'corregir_umbral_extremo',
+        seguro: true,
+        motivo: 'umbralCalidad > 0.9 puede filtrar demasiado; se corrige a 0.80',
+        archivo: 'config_evolucion.json',
+        cambio: { umbralCalidad: 0.80 }
+      });
+    }
+    if ((c.umbral_calidad ?? 0.75) < 0.6) {
+      acciones.push({
+        tipo: 'corregir_umbral_extremo',
+        seguro: true,
+        motivo: 'umbralCalidad < 0.6 puede permitir análisis de baja calidad; se corrige a 0.75',
+        archivo: 'config_evolucion.json',
+        cambio: { umbralCalidad: 0.75 }
+      });
+    }
+
+    // Regla 3: prompts estancados (REQUIERE CONFIRMACIÓN)
+    if ((c.prompts_generacion ?? 1) <= 2 && c.historial && c.historial.length >= 5) {
+      acciones.push({
+        tipo: 'mejorar_prompts',
+        seguro: false,
+        motivo: 'prompts sin evolución en últimas 5 generaciones',
+        archivo: 'prompts.json',
+        cambio: { generacion: (c.prompts_generacion || 1) + 1 }
+      });
+    }
+
+    return {
+      conciencia: {
+        generacion: c.generacion,
+        mejor_proveedor: c.mejor_proveedor,
+        mejor_peso: c.mejor_peso,
+        umbral: c.umbral_calidad,
+        prompts_gen: c.prompts_generacion
+      },
+      acciones,
+      timestamp: new Date().toISOString()
+    };
+  };
+
+  EvoGlobal.agenteActuar = async function (plan, opts = {}) {
+    const auto = opts.auto === true;
+    if (!plan || !plan.acciones || plan.acciones.length === 0) return { aplicadas: 0, detalle: [], requiereConfirmacion: [] };
+
+    const last = parseInt(localStorage.getItem('evo_agente_last') || '0', 10);
+    if (Date.now() - last < COOLDOWN_MS) {
+      return { aplicadas: 0, detalle: ['Cooldown activo (1h)'], requiereConfirmacion: [] };
+    }
+
+    const detalle = [];
+    const requiereConfirmacion = [];
+    let aplicadas = 0;
+
+    for (const accion of plan.acciones) {
+      if (!RUTAS.includes(accion.archivo)) {
+        detalle.push(`⛔ Ruta no permitida: ${accion.archivo}`);
+        continue;
+      }
+      if (!accion.seguro && !auto) {
+        requiereConfirmacion.push(accion);
+        continue;
+      }
+      if (!accion.seguro && auto) {
+        requiereConfirmacion.push(accion);
+        continue;
+      }
+      try {
+        const actual = await EvoGlobal.leerArchivo(accion.archivo);
+        const nuevo = { ...actual, ...accion.cambio };
+        await EvoGlobal.proponerCambio(accion.archivo, nuevo, `🤖 Agente: ${accion.motivo}`);
+        detalle.push(`✅ ${accion.tipo}: ${accion.motivo}`);
+        aplicadas++;
+      } catch (e) {
+        detalle.push(`❌ ${accion.tipo}: ${e.message}`);
+      }
+    }
+
+    if (aplicadas > 0) {
+      try { localStorage.setItem('evo_agente_last', Date.now().toString()); } catch (e) {}
+    }
+    return { aplicadas, detalle, requiereConfirmacion };
+  };
+
+  EvoGlobal.agenteCiclo = async function (opts = {}) {
+    const plan = await EvoGlobal.agentePensar();
+    const resultado = await EvoGlobal.agenteActuar(plan, opts);
+    const registro = {
+      ts: new Date().toISOString(),
+      plan: plan.acciones.map(a => ({ tipo: a.tipo, motivo: a.motivo, seguro: a.seguro, archivo: a.archivo })),
+      resultado
+    };
+    try {
+      const estado = await EvoGlobal.leerEstado();
+      if (estado) {
+        estado.historial = estado.historial || [];
+        estado.historial.push({ gen: estado.generacion, ts: registro.ts, agente: registro.plan });
+        estado.historial = estado.historial.slice(-20);
+        await EvoGlobal.escribirArchivo('evolution_state.json', estado, '🤖 Agente: registro de decisión');
+      }
+    } catch (e) {}
+    return registro;
+  };
+})();
