@@ -533,3 +533,60 @@
     } catch (e) {}
   };
 })();
+
+// ═══════════════════════════════════════════════════════════
+// 🤖 MODO AUTÓNOMO (auto-monitor + bitácora + rate limit)
+// ═══════════════════════════════════════════════════════════
+(function () {
+  if (!window.EvoGlobal) return;
+
+  // Interruptor (persistido en localStorage, por defecto activo)
+  EvoGlobal.autonomoActivo = function () {
+    try { return localStorage.getItem('evo_autonomo') !== 'false'; } catch (e) { return true; }
+  };
+  EvoGlobal.setAutonomo = function (activo) {
+    try { localStorage.setItem('evo_autonomo', activo ? 'true' : 'false'); } catch (e) {}
+  };
+
+  // Rate limit: 1 cambio/hora, 5 cambios/día
+  function _puedeActuarAutonomo() {
+    try {
+      const log = JSON.parse(localStorage.getItem('evo_agente_log') || '[]');
+      const ahora = Date.now();
+      const ultimaHora = log.filter(l => ahora - l.ts < 3600000).length;
+      const ultimoDia = log.filter(l => ahora - l.ts < 86400000).length;
+      return ultimaHora < 1 && ultimoDia < 5;
+    } catch (e) { return true; }
+  }
+
+  function _registrarBitacora(accion, resultado) {
+    try {
+      const log = JSON.parse(localStorage.getItem('evo_agente_log') || '[]');
+      log.push({ ts: Date.now(), accion, resultado });
+      localStorage.setItem('evo_agente_log', JSON.stringify(log.slice(-20)));
+    } catch (e) {}
+  }
+
+  // Auto-monitor: cada 5 minutos
+  EvoGlobal.iniciarAutoMonitor = function () {
+    if (EvoGlobal._autoMonitorActivo) return;
+    EvoGlobal._autoMonitorActivo = true;
+    setInterval(async () => {
+      if (!EvoGlobal.autonomoActivo()) return;
+      if (!_puedeActuarAutonomo()) return;
+      try {
+        const plan = await EvoGlobal.agentePensar();
+        const autoActions = (plan.acciones || []).filter(a => a.seguro === true);
+        if (autoActions.length === 0) return;
+        const res = await EvoGlobal.agenteCiclo({ auto: true });
+        _registrarBitacora(autoActions.map(a => a.tipo), res.resultado);
+        console.log('🤖 Auto-monitor: acciones AUTO ejecutadas:', autoActions.map(a => a.tipo));
+      } catch (e) {}
+    }, 5 * 60 * 1000); // 5 minutos
+  };
+
+  // Bitácora pública
+  EvoGlobal.agenteBitacora = function () {
+    try { return JSON.parse(localStorage.getItem('evo_agente_log') || '[]'); } catch (e) { return []; }
+  };
+})();
