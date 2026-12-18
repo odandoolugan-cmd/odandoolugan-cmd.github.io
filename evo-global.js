@@ -356,6 +356,34 @@
       });
     }
 
+    // Regla 4: Setun ternario (razonador de tendencia)
+    try {
+      if (typeof EvoGlobal.setunEvaluar === 'function') {
+        const setun = EvoGlobal.setunEvaluar(c);
+        c._setun = setun;
+        // Si estado +1 (creciente) y umbral < 0.80 → subir umbral
+        if (setun.estado === 1 && (c.umbral_calidad ?? 0.75) < 0.80) {
+          acciones.push({
+            tipo: 'subir_umbral_setun',
+            seguro: false,
+            motivo: 'Setun: estado +1 (creciente) → subir umbralCalidad a 0.80',
+            archivo: 'config_evolucion.json',
+            cambio: { umbralCalidad: 0.80 }
+          });
+        }
+        // Si estado -1 (decreciente) y umbral > 0.70 → bajar umbral
+        if (setun.estado === -1 && (c.umbral_calidad ?? 0.75) > 0.70) {
+          acciones.push({
+            tipo: 'bajar_umbral_setun',
+            seguro: false,
+            motivo: 'Setun: estado -1 (decreciente) → bajar umbralCalidad a 0.70',
+            archivo: 'config_evolucion.json',
+            cambio: { umbralCalidad: 0.70 }
+          });
+        }
+      }
+    } catch (e) {}
+
     return {
       conciencia: {
         generacion: c.generacion,
@@ -424,8 +452,18 @@
       const estado = await EvoGlobal.leerEstado();
       if (estado) {
         estado.historial = estado.historial || [];
-        estado.historial.push({ gen: estado.generacion, ts: registro.ts, agente: registro.plan });
+        const setunActual = (plan.conciencia && plan.conciencia._setun) ? plan.conciencia._setun : null;
+        estado.historial.push({ gen: estado.generacion, ts: registro.ts, agente: registro.plan, setun: setunActual });
         estado.historial = estado.historial.slice(-20);
+        if (setunActual) {
+          estado.agente_setun = {
+            señales: setunActual.señales,
+            suma: setunActual.suma,
+            estado: setunActual.estado,
+            tendencia: setunActual.tendencia,
+            ultima_ejecucion: registro.ts
+          };
+        }
         await EvoGlobal.escribirArchivo('evolution_state.json', estado, '🤖 Agente: registro de decisión');
       }
     } catch (e) {}
