@@ -432,3 +432,66 @@
     return registro;
   };
 })();
+
+// ═══════════════════════════════════════════════════════════
+// 🧠 SETUN RAZONADOR TERNARIO + EMA (integración agéntica)
+// ═══════════════════════════════════════════════════════════
+(function () {
+  if (!window.EvoGlobal) return;
+
+  // Matriz ternaria de 15 señales (tomada de setun_core.js)
+  const SEÑALES_SETUN = [
+    (c) => (c.umbral_calidad > 0.9) ? -1 : (c.umbral_calidad < 0.6) ? -1 : 1,
+    (c) => (c.prompts_generacion > 3) ? 1 : (c.prompts_generacion < 1) ? -1 : 0,
+    (c) => (c.mejor_peso > 0.9) ? 1 : (c.mejor_peso < 0.5) ? -1 : 0,
+    (c) => (c.generacion > 10) ? 1 : 0,
+    (c) => (c.historial && c.historial.length > 5) ? 1 : 0,
+    (c) => (c.proveedor_stats && Object.keys(c.proveedor_stats).length > 3) ? 1 : 0,
+    (c) => (c.pesos && Object.values(c.pesos).filter(p => p > 0.5).length > 1) ? 1 : 0,
+    (c) => (c.proveedores_prioritarios && c.proveedores_prioritarios.length > 0) ? 1 : 0,
+    (c) => (c.umbral_calidad > 0.75) ? 0 : -1,
+    (c) => (c.max_palabras > 1000) ? -1 : 1,
+    (c) => (c.ultima_evolucion) ? 1 : 0,
+    (c) => (c.historial && c.historial.length > 0 && c.historial[c.historial.length-1].agente) ? 1 : 0,
+    (c) => (c.historial && c.historial.length > 0 && c.historial[c.historial.length-1].agente && c.historial[c.historial.length-1].agente.length > 0) ? 1 : 0,
+    (c) => (c.mejor_proveedor === 'Agent-Reach-Fallback') ? 1 : 0,
+    (c) => (c.mejor_proveedor === 'Mistral AI') ? 1 : 0
+  ];
+
+  // Evaluar señales ternarias
+  EvoGlobal.setunEvaluar = function (consciencia) {
+    const señales = SEÑALES_SETUN.map(fn => {
+      try { return fn(consciencia); } catch (e) { return 0; }
+    });
+    const suma = señales.reduce((a, b) => a + b, 0);
+    const estado = suma > 0 ? 1 : suma < 0 ? -1 : 0;
+    const tendencia = estado > 0 ? 'Creciente' : estado < 0 ? 'Decreciente' : 'Estable';
+    return { señales, suma, estado, tendencia };
+  };
+
+  // EMA (Exponential Moving Average) de las señales
+  EvoGlobal.setunEMA = function (señalesActuales, señalesPrevias, alpha = 0.3) {
+    if (!señalesPrevias || señalesPrevias.length !== señalesActuales.length) {
+      return señalesActuales;
+    }
+    return señalesActuales.map((s, i) => Math.round(alpha * s + (1 - alpha) * señalesPrevias[i]));
+  };
+
+  // Guardar señales Setun en evolution_state.json
+  EvoGlobal.setunGuardar = async function (señales, estado, tendencia) {
+    try {
+      const e = await EvoGlobal.leerEstado();
+      if (!e) return;
+      const ema = EvoGlobal.setunEMA(señales, e.agente_setun && e.agente_setun.señales_ema);
+      e.agente_setun = {
+        señales: señales,
+        señales_ema: ema,
+        suma: señales.reduce((a, b) => a + b, 0),
+        estado: estado,
+        tendencia: tendencia,
+        ultima_ejecucion: new Date().toISOString()
+      };
+      await EvoGlobal.escribirArchivo('evolution_state.json', e, '🧠 Setun: señales actualizadas');
+    } catch (e) {}
+  };
+})();
