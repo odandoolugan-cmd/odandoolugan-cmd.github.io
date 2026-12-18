@@ -40,6 +40,8 @@
     estado.historial = (estado.historial || []).slice(-20);
     estado.historial.push({ gen: estado.generacion, ts: estado.ultima_evolucion });
     await escribirArchivo("evolution_state.json", estado, "Autoevolucion global gen " + estado.generacion);
+    // 🤖 Agente autoevolutivo automático (solo acciones AUTO)
+    try { if (typeof EvoGlobal.agenteCiclo === 'function') await EvoGlobal.agenteCiclo({ auto: true }); } catch (e) {}
     return estado;
   }
 
