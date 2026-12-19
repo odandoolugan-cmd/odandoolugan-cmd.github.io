@@ -178,66 +178,7 @@
   }
 
   // 🧠 Pensar: devuelve plan de acciones basado en conciencia
-  EvoGlobal.agentePensar = async function () {
-    const c = await EvoGlobal.consciencia();
-    const acciones = [];
-
-    // Regla 1: reordenar proveedores prioritarios si fallback es más fuerte
-    const pesos = c.pesos || {};
-    const top = Object.entries(pesos).sort((a, b) => b[1] - a[1])[0] || ['—', 0];
-    if (top[0] && top[0] !== 'Agent-Reach-Fallback' && pesos['Agent-Reach-Fallback'] > 0.9) {
-      acciones.push({
-        tipo: 'reordenar_proveedores',
-        motivo: 'Agent-Reach-Fallback tiene peso alto y no es prioritario',
-        archivo: 'config_evolucion.json',
-        cambio: { proveedoresPrioritarios: ['Agent-Reach-Fallback', ...(c.proveedores_prioritarios || []).filter(p => p !== 'Agent-Reach-Fallback')] }
-      });
-    }
-
-    // Regla 2: umbral de calidad demasiado alto con análisis cortos
-    if ((c.umbral_calidad ?? 0.75) > 0.9) {
-      acciones.push({
-        tipo: 'bajar_umbral',
-        motivo: 'umbralCalidad > 0.9 puede filtrar demasiado',
-        archivo: 'config_evolucion.json',
-        cambio: { umbralCalidad: 0.80 }
-      });
-    }
-
-    // Regla 3: umbral demasiado bajo con calidad alta
-    if ((c.umbral_calidad ?? 0.75) < 0.6) {
-      acciones.push({
-        tipo: 'subir_umbral',
-        motivo: 'umbralCalidad < 0.6 puede permitir análisis de baja calidad',
-        archivo: 'config_evolucion.json',
-        cambio: { umbralCalidad: 0.75 }
-      });
-    }
-
-    // Regla 4: prompts estancados (misma generación en últimas 5)
-    if ((c.prompts_generacion ?? 1) <= 2 && c.historial && c.historial.length >= 5) {
-      acciones.push({
-        tipo: 'mejorar_prompts',
-        motivo: 'prompts sin evolución en últimas 5 generaciones',
-        archivo: 'prompts.json',
-        cambio: { generacion: (c.prompts_generacion || 1) + 1 }
-      });
-    }
-
-    return {
-      conciencia: {
-        generacion: c.generacion,
-        mejor_proveedor: c.mejor_proveedor,
-        mejor_peso: c.mejor_peso,
-        umbral: c.umbral_calidad,
-        prompts_gen: c.prompts_generacion,
-        _setun: c._setun || null
-      },
-      acciones,
-      timestamp: new Date().toISOString()
-    };
-  };
-
+  
   // ⚡ Actuar: ejecuta las acciones del plan
   EvoGlobal.agenteActuar = async function (plan) {
     if (!plan || !plan.acciones || plan.acciones.length === 0) return { aplicadas: 0, detalle: [] };
