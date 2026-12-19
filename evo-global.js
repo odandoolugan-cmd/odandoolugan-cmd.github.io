@@ -230,7 +230,8 @@
         mejor_proveedor: c.mejor_proveedor,
         mejor_peso: c.mejor_peso,
         umbral: c.umbral_calidad,
-        prompts_gen: c.prompts_generacion
+        prompts_gen: c.prompts_generacion,
+        _setun: c._setun || null
       },
       acciones,
       timestamp: new Date().toISOString()
@@ -287,6 +288,13 @@
         await EvoGlobal.escribirArchivo('evolution_state.json', estado, '🤖 Agente autoevolutivo: registro de decisión');
       }
     } catch (e) {}
+    // Registrar en agente_log (localStorage)
+    try {
+      const log = JSON.parse(localStorage.getItem('evo_agente_log') || '[]');
+      log.push({ ts: Date.now(), accion: plan.acciones.map(a => a.tipo), resultado });
+      localStorage.setItem('evo_agente_log', JSON.stringify(log.slice(-20)));
+    } catch (e) {}
+
     return registro;
   };
 })();
