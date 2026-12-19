@@ -63,6 +63,14 @@
     return estado;
   }
 
+  // Asignar funciones a EvoGlobal (para que estén disponibles en otros bloques)
+  EvoGlobal.leerEstado = leerEstado;
+  EvoGlobal.obtenerConfig = obtenerConfig;
+  EvoGlobal.leerArchivo = leerArchivo;
+  EvoGlobal.escribirArchivo = escribirArchivo;
+  EvoGlobal.evolucionar = evolucionar;
+  EvoGlobal.registrarExito = registrarExito;
+
   async function proponerCambio(archivo, contenido, mensaje) {
     const PERMITIDOS = ["config_evolucion.json", "prompts.json", "weights.json", "evolution_state.json"];
     if (!PERMITIDOS.includes(archivo)) throw new Error("Archivo no permitido: " + archivo);
