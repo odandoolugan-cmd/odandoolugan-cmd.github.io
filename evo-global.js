@@ -565,6 +565,18 @@
       log.push({ ts: Date.now(), accion, resultado });
       localStorage.setItem('evo_agente_log', JSON.stringify(log.slice(-20)));
     } catch (e) {}
+    // También guardar en evolution_state.json (global)
+    try {
+      if (typeof EvoGlobal.leerEstado === 'function') {
+        EvoGlobal.leerEstado().then(estado => {
+          if (!estado) return;
+          estado.agente_log = estado.agente_log || [];
+          estado.agente_log.push({ ts: new Date().toISOString(), accion, resultado });
+          estado.agente_log = estado.agente_log.slice(-20);
+          EvoGlobal.escribirArchivo('evolution_state.json', estado, '🤖 Bitácora del agente autónomo');
+        });
+      }
+    } catch (e) {}
   }
 
   // Auto-monitor: cada 5 minutos
