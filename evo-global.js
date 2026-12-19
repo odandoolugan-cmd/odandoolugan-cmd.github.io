@@ -3,17 +3,6 @@
 // ═══════════════════════════════════════════════════════════
 (function () {
   const WORKER_URL = "https://tiny-shape-8e6e.odandoolugan.workers.dev";
-
-EvoGlobal.setunEvaluar = function (consciencia) {
-    const señales = SEÑALES_SETUN.map(fn => {
-      try { return fn(consciencia); } catch (e) { return 0; }
-    });
-    const suma = señales.reduce((a, b) => a + b, 0);
-    const estado = suma > 0 ? 1 : suma < 0 ? -1 : 0;
-    const tendencia = estado > 0 ? 'Creciente' : estado < 0 ? 'Decreciente' : 'Estable';
-    return { señales, suma, estado, tendencia };
-  };
-
   const RAW_BASE = "https://raw.githubusercontent.com/odandoolugan-cmd/Periodico-/main/";
 
   async function leerArchivo(nombre) {
@@ -459,7 +448,15 @@ EvoGlobal.setunEvaluar = function (consciencia) {
   ];
 
   // Evaluar señales ternarias
-  
+  EvoGlobal.setunEvaluar = function (consciencia) {
+    const señales = SEÑALES_SETUN.map(fn => {
+      try { return fn(consciencia); } catch (e) { return 0; }
+    });
+    const suma = señales.reduce((a, b) => a + b, 0);
+    const estado = suma > 0 ? 1 : suma < 0 ? -1 : 0;
+    const tendencia = estado > 0 ? 'Creciente' : estado < 0 ? 'Decreciente' : 'Estable';
+    return { señales, suma, estado, tendencia };
+  };
 
   // EMA (Exponential Moving Average) de las señales
   EvoGlobal.setunEMA = function (señalesActuales, señalesPrevias, alpha = 0.3) {
