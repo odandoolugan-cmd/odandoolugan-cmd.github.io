@@ -394,11 +394,19 @@
         await EvoGlobal.escribirArchivo('evolution_state.json', estado, '🤖 Agente: registro de decisión');
       }
     } catch (e) {}
-    // Registrar en agente_log (localStorage)
+    // Registrar en agente_log (localStorage + evolution_state.json)
     try {
       const log = JSON.parse(localStorage.getItem('evo_agente_log') || '[]');
       log.push({ ts: Date.now(), accion: plan.acciones.map(a => a.tipo), resultado });
       localStorage.setItem('evo_agente_log', JSON.stringify(log.slice(-20)));
+      // Guardar también en evolution_state.json
+      const estadoLog = await EvoGlobal.leerEstado();
+      if (estadoLog) {
+        estadoLog.agente_log = estadoLog.agente_log || [];
+        estadoLog.agente_log.push({ ts: new Date().toISOString(), accion: plan.acciones.map(a => a.tipo), resultado });
+        estadoLog.agente_log = estadoLog.agente_log.slice(-20);
+        await EvoGlobal.escribirArchivo('evolution_state.json', estadoLog, '🤖 Bitácora del agente');
+      }
     } catch (e) {}
     return registro;
   };
