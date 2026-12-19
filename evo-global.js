@@ -379,6 +379,12 @@
         if (!setunActual && typeof EvoGlobal.setunEvaluar === 'function') {
           const fullC = (plan.conciencia && plan.conciencia._full) ? plan.conciencia._full : plan.conciencia;
           if (fullC) setunActual = EvoGlobal.setunEvaluar(fullC);
+          if (!setunActual && typeof EvoGlobal.consciencia === 'function') {
+            try {
+              const conscienciaCompleta = await EvoGlobal.consciencia();
+              setunActual = EvoGlobal.setunEvaluar(conscienciaCompleta);
+            } catch (e) {}
+          }
         }
         estado.historial.push({ gen: estado.generacion, ts: registro.ts, agente: registro.plan, setun: setunActual });
         estado.historial = estado.historial.slice(-20);
