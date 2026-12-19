@@ -313,7 +313,8 @@
         mejor_peso: c.mejor_peso,
         umbral: c.umbral_calidad,
         prompts_gen: c.prompts_generacion,
-        _setun: c._setun || null
+        _setun: c._setun || null,
+        _full: c
       },
       acciones,
       timestamp: new Date().toISOString()
@@ -375,8 +376,9 @@
         estado.historial = estado.historial || [];
         // 🧠 Calcular Setun directamente desde la conciencia (garantiza que no sea null)
         let setunActual = (plan.conciencia && plan.conciencia._setun) ? plan.conciencia._setun : null;
-        if (!setunActual && typeof EvoGlobal.setunEvaluar === 'function' && plan.conciencia) {
-          setunActual = EvoGlobal.setunEvaluar(plan.conciencia);
+        if (!setunActual && typeof EvoGlobal.setunEvaluar === 'function') {
+          const fullC = (plan.conciencia && plan.conciencia._full) ? plan.conciencia._full : plan.conciencia;
+          if (fullC) setunActual = EvoGlobal.setunEvaluar(fullC);
         }
         estado.historial.push({ gen: estado.generacion, ts: registro.ts, agente: registro.plan, setun: setunActual });
         estado.historial = estado.historial.slice(-20);
