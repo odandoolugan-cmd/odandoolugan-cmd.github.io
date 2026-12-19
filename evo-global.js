@@ -338,14 +338,12 @@
         detalle.push(`⛔ Ruta no permitida: ${accion.archivo}`);
         continue;
       }
-      if (!accion.seguro && !auto) {
-        requiereConfirmacion.push(accion);
-        continue;
-      }
       if (!accion.seguro && auto) {
+        // En modo auto (auto-monitor), las CONFIRMAR no se aplican
         requiereConfirmacion.push(accion);
         continue;
       }
+      // Si auto: false (botón con confirmación del usuario), aplicar todas (AUTO + CONFIRMAR)
       try {
         const actual = await EvoGlobal.leerArchivo(accion.archivo);
         const nuevo = { ...actual, ...accion.cambio };
