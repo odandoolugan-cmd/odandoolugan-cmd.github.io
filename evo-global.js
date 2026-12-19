@@ -270,34 +270,7 @@
   };
 
   // 🔁 Ciclo completo: pensar → actuar → registrar
-  EvoGlobal.agenteCiclo = async function () {
-    const plan = await EvoGlobal.agentePensar();
-    const resultado = await EvoGlobal.agenteActuar(plan);
-    const registro = {
-      ts: new Date().toISOString(),
-      plan: plan.acciones.map(a => ({ tipo: a.tipo, motivo: a.motivo, archivo: a.archivo })),
-      resultado
-    };
-    // Guardar registro en evolution_state.json (historial)
-    try {
-      const estado = await EvoGlobal.leerEstado();
-      if (estado) {
-        estado.historial = estado.historial || [];
-        estado.historial.push({ gen: estado.generacion, ts: registro.ts, agente: registro.plan });
-        estado.historial = estado.historial.slice(-20);
-        await EvoGlobal.escribirArchivo('evolution_state.json', estado, '🤖 Agente autoevolutivo: registro de decisión');
-      }
-    } catch (e) {}
-    // Registrar en agente_log (localStorage)
-    try {
-      const log = JSON.parse(localStorage.getItem('evo_agente_log') || '[]');
-      log.push({ ts: Date.now(), accion: plan.acciones.map(a => a.tipo), resultado });
-      localStorage.setItem('evo_agente_log', JSON.stringify(log.slice(-20)));
-    } catch (e) {}
-
-    return registro;
-  };
-})();
+  
 
 // ═══════════════════════════════════════════════════════════
 // 🤖 AGENTE AUTOVOLUTIVO (Capa 3) — Híbrido
@@ -475,6 +448,12 @@
         }
         await EvoGlobal.escribirArchivo('evolution_state.json', estado, '🤖 Agente: registro de decisión');
       }
+    } catch (e) {}
+    // Registrar en agente_log (localStorage)
+    try {
+      const log = JSON.parse(localStorage.getItem('evo_agente_log') || '[]');
+      log.push({ ts: Date.now(), accion: plan.acciones.map(a => a.tipo), resultado });
+      localStorage.setItem('evo_agente_log', JSON.stringify(log.slice(-20)));
     } catch (e) {}
     return registro;
   };
