@@ -382,6 +382,10 @@
         }
         estado.historial.push({ gen: estado.generacion, ts: registro.ts, agente: registro.plan, setun: setunActual });
         estado.historial = estado.historial.slice(-20);
+        // 🧠 Guardar agente_log en evolution_state.json
+        estado.agente_log = estado.agente_log || [];
+        estado.agente_log.push({ ts: new Date().toISOString(), accion: plan.acciones.map(a => a.tipo), resultado });
+        estado.agente_log = estado.agente_log.slice(-20);
         if (setunActual) {
           estado.agente_setun = {
             señales: setunActual.señales,
