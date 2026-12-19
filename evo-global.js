@@ -375,7 +375,11 @@
       const estado = await EvoGlobal.leerEstado();
       if (estado) {
         estado.historial = estado.historial || [];
-        const setunActual = (plan.conciencia && plan.conciencia._setun) ? plan.conciencia._setun : null;
+        // 🧠 Calcular Setun directamente desde la conciencia (garantiza que no sea null)
+        let setunActual = (plan.conciencia && plan.conciencia._setun) ? plan.conciencia._setun : null;
+        if (!setunActual && typeof EvoGlobal.setunEvaluar === 'function' && plan.conciencia) {
+          setunActual = EvoGlobal.setunEvaluar(plan.conciencia);
+        }
         estado.historial.push({ gen: estado.generacion, ts: registro.ts, agente: registro.plan, setun: setunActual });
         estado.historial = estado.historial.slice(-20);
         if (setunActual) {
