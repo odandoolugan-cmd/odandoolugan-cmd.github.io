@@ -398,7 +398,8 @@
         mejor_proveedor: c.mejor_proveedor,
         mejor_peso: c.mejor_peso,
         umbral: c.umbral_calidad,
-        prompts_gen: c.prompts_generacion
+        prompts_gen: c.prompts_generacion,
+        _setun: c._setun || null
       },
       acciones,
       timestamp: new Date().toISOString()
