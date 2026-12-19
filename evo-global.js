@@ -590,3 +590,4 @@
     try { return JSON.parse(localStorage.getItem('evo_agente_log') || '[]'); } catch (e) { return []; }
   };
 })();
+})();
