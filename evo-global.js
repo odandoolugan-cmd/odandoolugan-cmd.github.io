@@ -2,7 +2,21 @@
 // 🧬 EVO GLOBAL — Autoevolución compartida para todas las webs
 // ═══════════════════════════════════════════════════════════
 (function () {
-  console.log("[evo-global] INICIO", new Date().toISOString());
+
+  function _evoLog(msg) {
+    console.log(msg);
+    try {
+      let d = document.getElementById('evoDebug');
+      if (!d) {
+        d = document.createElement('div');
+        d.id = 'evoDebug';
+        d.style.cssText = 'position:fixed;bottom:0;left:0;right:0;background:#000;color:#0f0;padding:4px;font:11px monospace;z-index:99999;max-height:30vh;overflow:auto;';
+        document.body.appendChild(d);
+      }
+      d.textContent += msg + '\n';
+    } catch (e) {}
+  }
+  _evoLog("[evo-global] INICIO", new Date().toISOString());
   const WORKER_URL = "https://tiny-shape-8e6e.odandoolugan.workers.dev";
   const RAW_BASE = "https://raw.githubusercontent.com/odandoolugan-cmd/Periodico-/main/";
 
@@ -103,7 +117,7 @@
   // ═══════════════════════════════════════════════════════════
   // 🤖 AGENTE AUTOVOLUTIVO (Capa 3) — Híbrido
   // ═══════════════════════════════════════════════════════════
-  console.log("[evo-global] definiendo agentePensar");
+  _evoLog("[evo-global] definiendo agentePensar");
   EvoGlobal.agentePensar = async function () {
     const c = await EvoGlobal.consciencia();
     const acciones = [];
@@ -218,7 +232,7 @@
     return { aplicadas, detalle, requiereConfirmacion };
   };
 
-  console.log("[evo-global] definiendo agenteCiclo");
+  _evoLog("[evo-global] definiendo agenteCiclo");
   EvoGlobal.agenteCiclo = async function (opts = {}) {
     const plan = await EvoGlobal.agentePensar();
     const resultado = await EvoGlobal.agenteActuar(plan, opts);
@@ -426,5 +440,5 @@
   EvoGlobal.agenteBitacora = function () {
     try { return JSON.parse(localStorage.getItem('evo_agente_log') || '[]'); } catch (e) { return []; }
   };
-  console.log("[evo-global] FIN");
+  _evoLog("[evo-global] FIN");
 })();
