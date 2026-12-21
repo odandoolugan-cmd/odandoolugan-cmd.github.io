@@ -5,6 +5,9 @@
   const WORKER_URL = "https://tiny-shape-8e6e.odandoolugan.workers.dev";
   const RAW_BASE = "https://raw.githubusercontent.com/odandoolugan-cmd/Periodico-/main/";
 
+
+  const RUTAS = ['config_evolucion.json', 'prompts.json', 'weights.json', 'evolution_state.json'];
+  const COOLDOWN_MS = 60 * 60 * 1000;
   async function leerArchivo(nombre) {
     try {
       const r = await fetch(RAW_BASE + nombre + "?t=" + Date.now());
@@ -364,9 +367,6 @@
   // ═══════════════════════════════════════════════════════════
   // 🤖 MODO AUTÓNOMO
   // ═══════════════════════════════════════════════════════════
-  const RUTAS = ['config_evolucion.json', 'prompts.json', 'weights.json', 'evolution_state.json'];
-  const COOLDOWN_MS = 60 * 60 * 1000;
-
   EvoGlobal.autonomoActivo = function () {
     try { return localStorage.getItem('evo_autonomo') !== 'false'; } catch (e) { return true; }
   };
