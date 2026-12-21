@@ -3,6 +3,9 @@
 // ═══════════════════════════════════════════════════════════
 (function () {
 
+  // Asegurar que EvoGlobal existe y es accesible globalmente
+  window.EvoGlobal = window.EvoGlobal || {};
+  const EvoGlobal = window.EvoGlobal;
   function _evoLog(msg) {
     console.log(msg);
     try {
