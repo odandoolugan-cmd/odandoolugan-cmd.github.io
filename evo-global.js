@@ -2,6 +2,7 @@
 // 🧬 EVO GLOBAL — Autoevolución compartida para todas las webs
 // ═══════════════════════════════════════════════════════════
 (function () {
+  console.log("[evo-global] INICIO", new Date().toISOString());
   const WORKER_URL = "https://tiny-shape-8e6e.odandoolugan.workers.dev";
   const RAW_BASE = "https://raw.githubusercontent.com/odandoolugan-cmd/Periodico-/main/";
 
@@ -102,6 +103,7 @@
   // ═══════════════════════════════════════════════════════════
   // 🤖 AGENTE AUTOVOLUTIVO (Capa 3) — Híbrido
   // ═══════════════════════════════════════════════════════════
+  console.log("[evo-global] definiendo agentePensar");
   EvoGlobal.agentePensar = async function () {
     const c = await EvoGlobal.consciencia();
     const acciones = [];
@@ -216,6 +218,7 @@
     return { aplicadas, detalle, requiereConfirmacion };
   };
 
+  console.log("[evo-global] definiendo agenteCiclo");
   EvoGlobal.agenteCiclo = async function (opts = {}) {
     const plan = await EvoGlobal.agentePensar();
     const resultado = await EvoGlobal.agenteActuar(plan, opts);
@@ -423,4 +426,5 @@
   EvoGlobal.agenteBitacora = function () {
     try { return JSON.parse(localStorage.getItem('evo_agente_log') || '[]'); } catch (e) { return []; }
   };
+  console.log("[evo-global] FIN");
 })();
