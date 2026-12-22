@@ -44,7 +44,11 @@
         mensaje: mensaje || ("Autoevolucion " + nombre)
       })
     });
-    if (!r.ok) throw new Error("Worker HTTP " + r.status);
+    if (!r.ok) {
+      const txt = await r.text().catch(() => '');
+      console.error("[evo-global] Worker HTTP", r.status, txt);
+      throw new Error("Worker HTTP " + r.status + " " + txt);
+    }
     return await r.json();
   }
 
