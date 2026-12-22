@@ -47,6 +47,16 @@
     if (!r.ok) {
       const txt = await r.text().catch(() => '');
       console.error("[evo-global] Worker HTTP", r.status, txt);
+      try {
+        let d = document.getElementById('evoWorkerError');
+        if (!d) {
+          d = document.createElement('div');
+          d.id = 'evoWorkerError';
+          d.style.cssText = 'position:fixed;bottom:0;left:0;right:0;background:#600;color:#fff;padding:6px;font:12px monospace;z-index:99999;max-height:30vh;overflow:auto;';
+          document.body.appendChild(d);
+        }
+        d.textContent += `[Worker HTTP ${r.status}] ${txt}\n`;
+      } catch (e) {}
       throw new Error("Worker HTTP " + r.status + " " + txt);
     }
     return await r.json();
