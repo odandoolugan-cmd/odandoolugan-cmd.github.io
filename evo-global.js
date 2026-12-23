@@ -35,18 +35,34 @@
   }
 
   async function escribirArchivo(nombre, contenido, mensaje) {
-    const r = await fetch(WORKER_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        archivo: nombre,
-        contenido: JSON.stringify(contenido, null, 2),
-        mensaje: mensaje || ("Autoevolucion " + nombre)
-      })
-    });
-    if (!r.ok) {
-      const txt = await r.text().catch(() => '');
-      console.error("[evo-global] Worker HTTP", r.status, txt);
+    try {
+      const r = await fetch(WORKER_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          archivo: nombre,
+          contenido: JSON.stringify(contenido, null, 2),
+          mensaje: mensaje || ("Autoevolucion " + nombre)
+        })
+      });
+      if (!r.ok) {
+        const txt = await r.text().catch(() => '');
+        console.error("[evo-global] Worker HTTP", r.status, txt);
+        try {
+          let d = document.getElementById('evoWorkerError');
+          if (!d) {
+            d = document.createElement('div');
+            d.id = 'evoWorkerError';
+            d.style.cssText = 'position:fixed;bottom:0;left:0;right:0;background:#600;color:#fff;padding:6px;font:12px monospace;z-index:99999;max-height:30vh;overflow:auto;';
+            document.body.appendChild(d);
+          }
+          d.textContent += `[Worker HTTP ${r.status}] ${txt}\n`;
+        } catch (e) {}
+        throw new Error("Worker HTTP " + r.status + " " + txt);
+      }
+      return await r.json();
+    } catch (e) {
+      console.error("[evo-global] fetch error:", e);
       try {
         let d = document.getElementById('evoWorkerError');
         if (!d) {
@@ -55,11 +71,10 @@
           d.style.cssText = 'position:fixed;bottom:0;left:0;right:0;background:#600;color:#fff;padding:6px;font:12px monospace;z-index:99999;max-height:30vh;overflow:auto;';
           document.body.appendChild(d);
         }
-        d.textContent += `[Worker HTTP ${r.status}] ${txt}\n`;
-      } catch (e) {}
-      throw new Error("Worker HTTP " + r.status + " " + txt);
+        d.textContent += `[fetch error] ${e.message || e}\n`;
+      } catch (e2) {}
+      throw e;
     }
-    return await r.json();
   }
 
   async function leerEstado() { return leerArchivo("evolution_state.json"); }
