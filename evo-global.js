@@ -118,7 +118,7 @@
     const latMedia = s.latenciaTotal / s.llamadas;
     const pesoLat = Math.max(0, 1 - latMedia / 30000);
     estado.pesos[proveedor] = +(tasa * 0.7 + pesoLat * 0.3).toFixed(3);
-    await escribirArchivo("evolution_state.json", estado, "Autoevolucion: peso actualizado " + proveedor);
+    // await escribirArchivo("evolution_state.json", estado, "Autoevolucion: peso actualizado " + proveedor); // DESACTIVADO: 429 KV (demasiadas escrituras)
     return estado;
   }
 
@@ -312,7 +312,7 @@
             ultima_ejecucion: registro.ts
           };
         }
-        await EvoGlobal.escribirArchivo('evolution_state.json', estado, '🤖 Agente: registro de decisión');
+        // await EvoGlobal.escribirArchivo('evolution_state.json', estado, '🤖 Agente: registro de decisión'); // DESACTIVADO: 429 KV
       }
     } catch (e) {}
     try {
@@ -376,7 +376,7 @@
         tendencia: tendencia,
         ultima_ejecucion: new Date().toISOString()
       };
-      await EvoGlobal.escribirArchivo('evolution_state.json', e, '🧠 Setun: señales actualizadas');
+      // await EvoGlobal.escribirArchivo('evolution_state.json', e, '🧠 Setun: señales actualizadas'); // DESACTIVADO: 429 KV
     } catch (e) {}
   };
 
@@ -456,7 +456,7 @@
           estado.agente_log = estado.agente_log || [];
           estado.agente_log.push({ ts: new Date().toISOString(), accion, resultado });
           estado.agente_log = estado.agente_log.slice(-20);
-          EvoGlobal.escribirArchivo('evolution_state.json', estado, '🤖 Bitácora del agente autónomo');
+          // EvoGlobal.escribirArchivo('evolution_state.json', estado, '🤖 Bitácora del agente autónomo'); // DESACTIVADO: 429 KV
         });
       }
     } catch (e) {}
