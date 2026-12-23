@@ -19,7 +19,7 @@
       d.textContent += msg + '\n';
     } catch (e) {}
   }
-  _evoLog("[evo-global] INICIO", new Date().toISOString());
+  console.log("[evo-global] INICIO", new Date().toISOString());
   const WORKER_URL = "https://tiny-shape-8e6e.odandoolugan.workers.dev";
   const RAW_BASE = "https://raw.githubusercontent.com/odandoolugan-cmd/Periodico-/main/";
 
@@ -118,7 +118,7 @@
     const latMedia = s.latenciaTotal / s.llamadas;
     const pesoLat = Math.max(0, 1 - latMedia / 30000);
     estado.pesos[proveedor] = +(tasa * 0.7 + pesoLat * 0.3).toFixed(3);
-    // await escribirArchivo("evolution_state.json", estado, "Autoevolucion: peso actualizado " + proveedor); // DESACTIVADO: sobrescribe gen 12 con gen 11 de RAW_BASE
+    await escribirArchivo("evolution_state.json", estado, "Autoevolucion: peso actualizado " + proveedor);
     return estado;
   }
 
@@ -159,7 +159,7 @@
   // ═══════════════════════════════════════════════════════════
   // 🤖 AGENTE AUTOVOLUTIVO (Capa 3) — Híbrido
   // ═══════════════════════════════════════════════════════════
-  _evoLog("[evo-global] definiendo agentePensar");
+  console.log("[evo-global] definiendo agentePensar");
   EvoGlobal.agentePensar = async function () {
     const c = await EvoGlobal.consciencia();
     const acciones = [];
@@ -274,7 +274,7 @@
     return { aplicadas, detalle, requiereConfirmacion };
   };
 
-  _evoLog("[evo-global] definiendo agenteCiclo");
+  console.log("[evo-global] definiendo agenteCiclo");
   EvoGlobal.agenteCiclo = async function (opts = {}) {
     const plan = await EvoGlobal.agentePensar();
     const resultado = await EvoGlobal.agenteActuar(plan, opts);
@@ -312,7 +312,7 @@
             ultima_ejecucion: registro.ts
           };
         }
-        // await EvoGlobal.escribirArchivo('evolution_state.json', estado, '🤖 Agente: registro de decisión'); // DESACTIVADO: sobrescribe gen 12
+        await EvoGlobal.escribirArchivo('evolution_state.json', estado, '🤖 Agente: registro de decisión');
       }
     } catch (e) {}
     try {
@@ -376,7 +376,7 @@
         tendencia: tendencia,
         ultima_ejecucion: new Date().toISOString()
       };
-      // await EvoGlobal.escribirArchivo('evolution_state.json', e, '🧠 Setun: señales actualizadas'); // DESACTIVADO: sobrescribe gen 12 con gen 11 de RAW_BASE
+      await EvoGlobal.escribirArchivo('evolution_state.json', e, '🧠 Setun: señales actualizadas');
     } catch (e) {}
   };
 
@@ -456,7 +456,7 @@
           estado.agente_log = estado.agente_log || [];
           estado.agente_log.push({ ts: new Date().toISOString(), accion, resultado });
           estado.agente_log = estado.agente_log.slice(-20);
-          // EvoGlobal.escribirArchivo('evolution_state.json', estado, '🤖 Bitácora del agente autónomo'); // DESACTIVADO: sobrescribe gen 12
+          EvoGlobal.escribirArchivo('evolution_state.json', estado, '🤖 Bitácora del agente autónomo');
         });
       }
     } catch (e) {}
@@ -482,5 +482,5 @@
   EvoGlobal.agenteBitacora = function () {
     try { return JSON.parse(localStorage.getItem('evo_agente_log') || '[]'); } catch (e) { return []; }
   };
-  _evoLog("[evo-global] FIN");
+  console.log("[evo-global] FIN");
 })();
