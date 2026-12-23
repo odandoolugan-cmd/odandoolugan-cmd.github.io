@@ -36,14 +36,16 @@
 
   async function escribirArchivo(nombre, contenido, mensaje) {
     try {
+      const bodyEnviado = {
+        archivo: nombre,
+        contenido: JSON.stringify(contenido, null, 2),
+        mensaje: mensaje || ("Autoevolucion " + nombre)
+      };
+      console.log("[evo-global] escribirArchivo ->", nombre, "gen:", contenido?.generacion, "size:", bodyEnviado.contenido.length);
       const r = await fetch(WORKER_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          archivo: nombre,
-          contenido: JSON.stringify(contenido, null, 2),
-          mensaje: mensaje || ("Autoevolucion " + nombre)
-        })
+        body: JSON.stringify(bodyEnviado)
       });
       if (!r.ok) {
         const txt = await r.text().catch(() => '');
@@ -60,7 +62,9 @@
         } catch (e) {}
         throw new Error("Worker HTTP " + r.status + " " + txt);
       }
-      return await r.json();
+      const respJson = await r.json();
+      console.log("[evo-global] escribirArchivo OK", nombre, "gen:", contenido?.generacion, "resp:", JSON.stringify(respJson).slice(0, 200));
+      return respJson;
     } catch (e) {
       console.error("[evo-global] fetch error:", e);
       try {
