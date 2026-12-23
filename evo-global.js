@@ -81,7 +81,13 @@
     }
   }
 
-  async function leerEstado() { return leerArchivo("evolution_state.json"); }
+  async function leerEstado() {
+    try {
+      const r = await fetch(WORKER_URL + "/state", { cache: "no-store" });
+      if (!r.ok) return null;
+      return await r.json();
+    } catch (e) { return null; }
+  }
   async function obtenerConfig() { return leerArchivo("config_evolucion.json"); }
 
   async function evolucionar() {
