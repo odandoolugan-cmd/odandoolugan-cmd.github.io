@@ -306,7 +306,7 @@
             ultima_ejecucion: registro.ts
           };
         }
-        await EvoGlobal.escribirArchivo('evolution_state.json', estado, '🤖 Agente: registro de decisión');
+        // await EvoGlobal.escribirArchivo('evolution_state.json', estado, '🤖 Agente: registro de decisión'); // DESACTIVADO: sobrescribe gen 12
       }
     } catch (e) {}
     try {
@@ -450,7 +450,7 @@
           estado.agente_log = estado.agente_log || [];
           estado.agente_log.push({ ts: new Date().toISOString(), accion, resultado });
           estado.agente_log = estado.agente_log.slice(-20);
-          EvoGlobal.escribirArchivo('evolution_state.json', estado, '🤖 Bitácora del agente autónomo');
+          // EvoGlobal.escribirArchivo('evolution_state.json', estado, '🤖 Bitácora del agente autónomo'); // DESACTIVADO: sobrescribe gen 12
         });
       }
     } catch (e) {}
