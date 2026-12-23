@@ -112,7 +112,7 @@
     const latMedia = s.latenciaTotal / s.llamadas;
     const pesoLat = Math.max(0, 1 - latMedia / 30000);
     estado.pesos[proveedor] = +(tasa * 0.7 + pesoLat * 0.3).toFixed(3);
-    await escribirArchivo("evolution_state.json", estado, "Autoevolucion: peso actualizado " + proveedor);
+    // await escribirArchivo("evolution_state.json", estado, "Autoevolucion: peso actualizado " + proveedor); // DESACTIVADO: sobrescribe gen 12 con gen 11 de RAW_BASE
     return estado;
   }
 
@@ -370,7 +370,7 @@
         tendencia: tendencia,
         ultima_ejecucion: new Date().toISOString()
       };
-      await EvoGlobal.escribirArchivo('evolution_state.json', e, '🧠 Setun: señales actualizadas');
+      // await EvoGlobal.escribirArchivo('evolution_state.json', e, '🧠 Setun: señales actualizadas'); // DESACTIVADO: sobrescribe gen 12 con gen 11 de RAW_BASE
     } catch (e) {}
   };
 
