@@ -81,6 +81,50 @@
     }
   }
 
+
+  // Flush con debounce: acumula cambios en window.EVO_PENDIENTE y escribe una sola vez (5s después del último cambio)
+  let _flushTimer = null;
+  async function flushPendiente() {
+    if (!window.EVO_PENDIENTE) return;
+    const pend = window.EVO_PENDIENTE;
+    window.EVO_PENDIENTE = null;
+    try {
+      const estado = await leerEstado();
+      if (!estado) return;
+      // Fusionar proveedor_stats
+      if (pend.proveedor_stats) {
+        estado.proveedor_stats = estado.proveedor_stats || {};
+        for (const [prov, stats] of Object.entries(pend.proveedor_stats)) {
+          estado.proveedor_stats[prov] = stats;
+        }
+      }
+      // Fusionar pesos
+      if (pend.pesos) {
+        estado.pesos = { ...(estado.pesos || {}), ...pend.pesos };
+      }
+      // Fusionar agente_setun
+      if (pend.agente_setun) {
+        estado.agente_setun = pend.agente_setun;
+      }
+      // Fusionar agente_log
+      if (pend.agente_log) {
+        estado.agente_log = [...(estado.agente_log || []), ...pend.agente_log].slice(-20);
+      }
+      // Fusionar historial
+      if (pend.historial) {
+        estado.historial = [...(estado.historial || []), ...pend.historial].slice(-20);
+      }
+      await escribirArchivo("evolution_state.json", estado, "Autoevolucion: flush pendiente");
+    } catch (e) {
+      console.error("[evo-global] flush error:", e);
+    }
+  }
+  function programarFlush() {
+    if (_flushTimer) clearTimeout(_flushTimer);
+    _flushTimer = setTimeout(flushPendiente, 5000);
+  }
+  EvoGlobal.flushPendiente = flushPendiente;
+
   async function leerEstado() {
     try {
       const r = await fetch(WORKER_URL + "/state", { cache: "no-store" });
@@ -99,6 +143,25 @@
     estado.ultima_evolucion = new Date().toISOString();
     estado.historial = (estado.historial || []).slice(-20);
     estado.historial.push({ gen: estado.generacion, ts: estado.ultima_evolucion });
+    // Fusionar EVO_PENDIENTE antes de escribir
+    if (window.EVO_PENDIENTE) {
+      if (window.EVO_PENDIENTE.proveedor_stats) {
+        estado.proveedor_stats = estado.proveedor_stats || {};
+        for (const [prov, stats] of Object.entries(window.EVO_PENDIENTE.proveedor_stats)) {
+          estado.proveedor_stats[prov] = stats;
+        }
+      }
+      if (window.EVO_PENDIENTE.pesos) {
+        estado.pesos = { ...(estado.pesos || {}), ...window.EVO_PENDIENTE.pesos };
+      }
+      if (window.EVO_PENDIENTE.agente_setun) {
+        estado.agente_setun = window.EVO_PENDIENTE.agente_setun;
+      }
+      if (window.EVO_PENDIENTE.agente_log) {
+        estado.agente_log = [...(estado.agente_log || []), ...window.EVO_PENDIENTE.agente_log].slice(-20);
+      }
+      window.EVO_PENDIENTE = null;
+    }
     await escribirArchivo("evolution_state.json", estado, "Autoevolucion global gen " + estado.generacion);
     try { if (typeof EvoGlobal.agenteCiclo === 'function') await EvoGlobal.agenteCiclo({ auto: true }); } catch (e) {}
     return estado;
@@ -118,7 +181,13 @@
     const latMedia = s.latenciaTotal / s.llamadas;
     const pesoLat = Math.max(0, 1 - latMedia / 30000);
     estado.pesos[proveedor] = +(tasa * 0.7 + pesoLat * 0.3).toFixed(3);
-    // await escribirArchivo("evolution_state.json", estado, "Autoevolucion: peso actualizado " + proveedor); // DESACTIVADO: 429 KV (demasiadas escrituras)
+    // Acumular en EVO_PENDIENTE (no escribir directo; se flusha con debounce)
+    window.EVO_PENDIENTE = window.EVO_PENDIENTE || {};
+    window.EVO_PENDIENTE.proveedor_stats = window.EVO_PENDIENTE.proveedor_stats || {};
+    window.EVO_PENDIENTE.proveedor_stats[proveedor] = s;
+    window.EVO_PENDIENTE.pesos = window.EVO_PENDIENTE.pesos || {};
+    window.EVO_PENDIENTE.pesos[proveedor] = estado.pesos[proveedor];
+    programarFlush();
     return estado;
   }
 
@@ -376,7 +445,17 @@
         tendencia: tendencia,
         ultima_ejecucion: new Date().toISOString()
       };
-      // await EvoGlobal.escribirArchivo('evolution_state.json', e, '🧠 Setun: señales actualizadas'); // DESACTIVADO: 429 KV
+      // Acumular en EVO_PENDIENTE
+      window.EVO_PENDIENTE = window.EVO_PENDIENTE || {};
+      window.EVO_PENDIENTE.agente_setun = {
+        señales: señales,
+        señales_ema: ema,
+        suma: señales.reduce((a, b) => a + b, 0),
+        estado: estado,
+        tendencia: tendencia,
+        ultima_ejecucion: new Date().toISOString()
+      };
+      programarFlush();
     } catch (e) {}
   };
 
