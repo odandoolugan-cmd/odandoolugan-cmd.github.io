@@ -277,6 +277,80 @@
       });
     }
 
+    
+    // Regla 5: top 3 proveedores (SEGURO)
+    if (pesos && Object.keys(pesos).length > 0) {
+      const top3 = Object.entries(pesos)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3)
+        .map(([p]) => p);
+      const actuales = c.proveedores_prioritarios || [];
+      const faltan = top3.filter(p => !actuales.slice(0, 3).includes(p));
+      if (faltan.length > 0) {
+        acciones.push({
+          tipo: 'reordenar_top3',
+          seguro: true,
+          motivo: 'proveedoresPrioritarios no incluye el top 3 de pesos: ' + top3.join(', '),
+          archivo: 'config_evolucion.json',
+          cambio: { proveedoresPrioritarios: top3 }
+        });
+      }
+    }
+
+    // Regla 6: ajustar maxPalabras (SEGURO)
+    const maxPalabras = c.max_palabras ?? 600;
+    if (maxPalabras < 500) {
+      acciones.push({
+        tipo: 'subir_max_palabras',
+        seguro: true,
+        motivo: 'maxPalabras < 500, subir a 600',
+        archivo: 'config_evolucion.json',
+        cambio: { maxPalabras: 600 }
+      });
+    }
+    if (maxPalabras > 1200) {
+      acciones.push({
+        tipo: 'bajar_max_palabras',
+        seguro: true,
+        motivo: 'maxPalabras > 1200, bajar a 800',
+        archivo: 'config_evolucion.json',
+        cambio: { maxPalabras: 800 }
+      });
+    }
+
+    // Regla 8: rotar proveedor con fallos (SEGURO)
+    const stats = c.proveedor_stats || {};
+    const fallos = Object.entries(stats).filter(([p, s]) => s.fail > 5 && s.ok === 0).map(([p]) => p);
+    if (fallos.length > 0) {
+      const actuales = (c.proveedores_prioritarios || []).filter(p => !fallos.includes(p));
+      acciones.push({
+        tipo: 'rotar_proveedor_fallos',
+        seguro: true,
+        motivo: 'proveedores con fail > 5 y ok == 0: ' + fallos.join(', '),
+        archivo: 'config_evolucion.json',
+        cambio: { proveedoresPrioritarios: [...actuales, ...fallos] }
+      });
+    }
+
+    // Regla 10: ajustar pesos de proveedores con fallos (SEGURO)
+    const pesosActuales = { ...(c.pesos || {}) };
+    let pesosCambiados = false;
+    for (const [p, s] of Object.entries(stats)) {
+      if (s.fail > 0 && s.ok === 0 && (pesosActuales[p] || 0) > 0.3) {
+        pesosActuales[p] = 0.1;
+        pesosCambiados = true;
+      }
+    }
+    if (pesosCambiados) {
+      acciones.push({
+        tipo: 'bajar_peso_proveedor_fallos',
+        seguro: true,
+        motivo: 'bajar peso de proveedores con fallos y ok == 0',
+        archivo: 'weights.json',
+        cambio: pesosActuales
+      });
+    }
+
     // Regla 4: Setun ternario (razonador de tendencia)
     try {
       if (typeof EvoGlobal.setunEvaluar === 'function') {
