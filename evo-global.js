@@ -28,7 +28,9 @@
   const COOLDOWN_MS = 60 * 60 * 1000;
   async function leerArchivo(nombre) {
     try {
-      const r = await fetch(RAW_BASE + nombre + "?t=" + Date.now());
+      // Leer de KV (vía Worker GET /file/{nombre}) en vez de RAW_BASE
+      const key = nombre.replace('.json', '');
+      const r = await fetch(WORKER_URL + "/file/" + key, { cache: "no-store" });
       if (!r.ok) return null;
       return await r.json();
     } catch (e) { return null; }
