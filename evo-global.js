@@ -193,6 +193,54 @@
     return estado;
   }
 
+
+  // ═══════════════════════════════════════════════════════════
+  // 🧬 FASE 3: Propuesta de código por LLM (con revisión humana)
+  // ═══════════════════════════════════════════════════════════
+  EvoGlobal.agenteProponerCodigo = async function () {
+    try {
+      const c = await EvoGlobal.consciencia();
+      const prompt = `Eres un agente de autoevolución de un sistema llamado EvoGlobal.
+Estado actual:
+- generacion: ${c.generacion}
+- mejor_proveedor: ${c.mejor_proveedor} (peso ${c.mejor_peso})
+- umbral_calidad: ${c.umbral_calidad}
+- prompts_generacion: ${c.prompts_generacion}
+- pesos: ${JSON.stringify(c.pesos)}
+
+Propón UNA mejora concreta en el código de agentePensar (una nueva regla, o un ajuste en una regla existente). Devuelve SOLO el código de la regla nueva (en formato JavaScript), con un comentario que explique qué hace y por qué. No incluyas explicaciones fuera del código.`;
+
+      const r = await fetch("https://text.pollinations.ai/openai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "openai",
+          messages: [{ role: "user", content: prompt }],
+          max_tokens: 500,
+          temperature: 0.7
+        })
+      });
+      if (!r.ok) throw new Error("LLM HTTP " + r.status);
+      const data = await r.json();
+      const propuesta = data.choices?.[0]?.message?.content || "";
+      if (!propuesta.trim()) throw new Error("Propuesta vacía");
+
+      const estado = await EvoGlobal.leerEstado();
+      const propuestas = estado.propuestas_codigo || [];
+      propuestas.push({
+        ts: new Date().toISOString(),
+        gen: c.generacion,
+        propuesta: propuesta.slice(0, 2000)
+      });
+      estado.propuestas_codigo = propuestas.slice(-10);
+      await EvoGlobal.escribirArchivo("evolution_state.json", estado, "🤖 Agente: propuesta de código");
+      return { ok: true, propuesta };
+    } catch (e) {
+      console.error("[evo-global] agenteProponerCodigo error:", e);
+      return { ok: false, error: e.message };
+    }
+  };
+
   // Asignar funciones a EvoGlobal
   EvoGlobal.leerEstado = leerEstado;
   EvoGlobal.obtenerConfig = obtenerConfig;
