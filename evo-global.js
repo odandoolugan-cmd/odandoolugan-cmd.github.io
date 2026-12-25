@@ -328,21 +328,23 @@ Propón UNA mejora concreta en el código de agentePensar (una nueva regla, o un
     }
 
     
-    // Regla 5: top 3 proveedores (SEGURO)
+    // Regla 5: top 3 proveedores al principio, manteniendo el resto después (SEGURO)
     if (pesos && Object.keys(pesos).length > 0) {
       const top3 = Object.entries(pesos)
         .sort((a, b) => b[1] - a[1])
         .slice(0, 3)
         .map(([p]) => p);
       const actuales = c.proveedores_prioritarios || [];
-      const faltan = top3.filter(p => !actuales.slice(0, 3).includes(p));
-      if (faltan.length > 0) {
+      const resto = actuales.filter(p => !top3.includes(p));
+      const nuevo = [...top3, ...resto];
+      // Solo si el orden cambia
+      if (JSON.stringify(nuevo) !== JSON.stringify(actuales)) {
         acciones.push({
           tipo: 'reordenar_top3',
           seguro: true,
-          motivo: 'proveedoresPrioritarios no incluye el top 3 de pesos: ' + top3.join(', '),
+          motivo: 'proveedoresPrioritarios: top 3 de pesos al principio (' + top3.join(', ') + ')',
           archivo: 'config_evolucion.json',
-          cambio: { proveedoresPrioritarios: top3 }
+          cambio: { proveedoresPrioritarios: nuevo }
         });
       }
     }
@@ -368,18 +370,23 @@ Propón UNA mejora concreta en el código de agentePensar (una nueva regla, o un
       });
     }
 
-    // Regla 8: rotar proveedor con fallos (SEGURO)
+    // Regla 8: rotar proveedor con fallos (SEGURO) — solo añade los fallos al final, sin quitar el top 3
     const stats = c.proveedor_stats || {};
     const fallos = Object.entries(stats).filter(([p, s]) => s.fail > 5 && s.ok === 0).map(([p]) => p);
     if (fallos.length > 0) {
-      const actuales = (c.proveedores_prioritarios || []).filter(p => !fallos.includes(p));
-      acciones.push({
-        tipo: 'rotar_proveedor_fallos',
-        seguro: true,
-        motivo: 'proveedores con fail > 5 y ok == 0: ' + fallos.join(', '),
-        archivo: 'config_evolucion.json',
-        cambio: { proveedoresPrioritarios: [...actuales, ...fallos] }
-      });
+      const actuales = c.proveedores_prioritarios || [];
+      const noFallos = actuales.filter(p => !fallos.includes(p));
+      // Solo añadir los fallos si no están ya al final
+      const yaAlFinal = actuales.slice(-fallos.length).every((p, i) => p === fallos[i]);
+      if (!yaAlFinal) {
+        acciones.push({
+          tipo: 'rotar_proveedor_fallos',
+          seguro: true,
+          motivo: 'proveedores con fail > 5 y ok == 0: ' + fallos.join(', ') + ' (al final)',
+          archivo: 'config_evolucion.json',
+          cambio: { proveedoresPrioritarios: [...noFallos, ...fallos] }
+        });
+      }
     }
 
     // Regla 10: ajustar pesos de proveedores con fallos (SEGURO)
