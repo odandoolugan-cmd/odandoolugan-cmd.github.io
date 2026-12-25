@@ -427,6 +427,31 @@ Propón UNA mejora concreta en el código de agentePensar (una nueva regla, o un
       }
     } catch (e) {}
 
+    
+    // Regla 11: ajustar umbralCalidad según el peso del mejor_proveedor (SEGURO)
+    // (propuesta generada por Pollinations en Fase 3)
+    try {
+      const pesoActual = (pesos && pesos[c.mejor_proveedor]) || 0;
+      const umbralActual = c.umbral_calidad ?? 0.8;
+      let nuevoUmbral = umbralActual;
+      if (pesoActual > 0.8) {
+        nuevoUmbral = Math.min(1, umbralActual + 0.1);
+      } else if (pesoActual > 0.5) {
+        nuevoUmbral = Math.max(0.5, umbralActual - 0.05);
+      } else {
+        nuevoUmbral = Math.max(0.6, umbralActual - 0.2);
+      }
+      if (Math.abs(nuevoUmbral - umbralActual) > 0.01) {
+        acciones.push({
+          tipo: 'ajustar_umbral_por_proveedor',
+          seguro: true,
+          motivo: 'ajustar umbralCalidad según peso del mejor_proveedor (' + c.mejor_proveedor + ' peso ' + pesoActual + ')',
+          archivo: 'config_evolucion.json',
+          cambio: { umbralCalidad: nuevoUmbral }
+        });
+      }
+    } catch (e) {}
+
     return {
       conciencia: {
         generacion: c.generacion,
