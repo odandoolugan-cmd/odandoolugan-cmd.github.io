@@ -25,7 +25,7 @@
 
 
   const RUTAS = ['config_evolucion.json', 'prompts.json', 'weights.json', 'evolution_state.json'];
-  const COOLDOWN_MS = 60 * 60 * 1000;
+  const COOLDOWN_MS = 0; // temporalmente 0 para limpiar cooldown (revertir después)
   async function leerArchivo(nombre) {
     try {
       // Leer de KV (vía Worker GET /file/{nombre}) en vez de RAW_BASE
@@ -512,19 +512,39 @@ Propón UNA mejora concreta en el código de agentePensar (una nueva regla, o un
     } catch (e) {}
 
     
-    // Regla 13: RAG (buscar análisis similares y proponer revisión, requiere confirmación)
+    // Regla 13: RAG (parsear la respuesta y proponer cambio, requiere confirmación)
     // (Fase 5: integrar RAG al agente)
     try {
       if (typeof EvoGlobal.ragQuery === 'function') {
         const rag = await EvoGlobal.ragQuery('¿Qué ajuste de umbralCalidad o proveedoresPrioritarios recomiendas según los análisis anteriores?');
         if (rag && rag.respuesta) {
-          acciones.push({
-            tipo: 'revisar_rag',
-            seguro: false,
-            motivo: 'RAG (contexto): ' + rag.respuesta.slice(0, 200),
-            archivo: 'config_evolucion.json',
-            cambio: {}
-          });
+          const matchUmbral = rag.respuesta.match(/umbral[_\s]?calidad[^0-9]*([0-9.]+)/i);
+          let cambio = {};
+          let motivo = 'RAG (contexto): ' + rag.respuesta.slice(0, 200);
+          if (matchUmbral) {
+            const nuevoUmbral = parseFloat(matchUmbral[1]);
+            if (nuevoUmbral >= 0.5 && nuevoUmbral <= 1) {
+              cambio.umbralCalidad = nuevoUmbral;
+              motivo = 'RAG sugiere umbralCalidad ' + nuevoUmbral + ': ' + rag.respuesta.slice(0, 150);
+            }
+          }
+          if (Object.keys(cambio).length > 0) {
+            acciones.push({
+              tipo: 'ajuste_rag',
+              seguro: false,
+              motivo,
+              archivo: 'config_evolucion.json',
+              cambio
+            });
+          } else {
+            acciones.push({
+              tipo: 'revisar_rag',
+              seguro: false,
+              motivo,
+              archivo: 'config_evolucion.json',
+              cambio: {}
+            });
+          }
         }
       }
     } catch (e) {}
