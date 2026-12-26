@@ -511,6 +511,24 @@ Propón UNA mejora concreta en el código de agentePensar (una nueva regla, o un
       }
     } catch (e) {}
 
+    
+    // Regla 13: RAG (buscar análisis similares y proponer revisión, requiere confirmación)
+    // (Fase 5: integrar RAG al agente)
+    try {
+      if (typeof EvoGlobal.ragQuery === 'function') {
+        const rag = await EvoGlobal.ragQuery('¿Qué ajuste de umbralCalidad o proveedoresPrioritarios recomiendas según los análisis anteriores?');
+        if (rag && rag.respuesta) {
+          acciones.push({
+            tipo: 'revisar_rag',
+            seguro: false,
+            motivo: 'RAG (contexto): ' + rag.respuesta.slice(0, 200),
+            archivo: 'config_evolucion.json',
+            cambio: {}
+          });
+        }
+      }
+    } catch (e) {}
+
     return {
       conciencia: {
         generacion: c.generacion,
