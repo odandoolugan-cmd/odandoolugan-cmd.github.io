@@ -301,7 +301,8 @@ Propón UNA mejora concreta en el código de agentePensar (una nueva regla, o un
       max_palabras: c?.maxPalabras ?? null,
       proveedores_prioritarios: c?.proveedoresPrioritarios || [],
       prompts_generacion: p?.generacion ?? null,
-      historial: historial
+      historial: historial,
+      historial_length: (e?.historial || []).length
     };
   };
 
@@ -493,7 +494,7 @@ Propón UNA mejora concreta en el código de agentePensar (una nueva regla, o un
     // Regla 12: ajustar umbralCalidad según la longitud del historial (SEGURO)
     // (propuesta generada por Pollinations: "Detección de saturación de contexto y priorización semántica")
     try {
-      const histLen = (c.historial || []).length;
+      const histLen = (c.historial_length !== undefined) ? c.historial_length : (c.historial || []).length;
       const umbralActual = c.umbral_calidad ?? 0.8;
       const THRESHOLD = 10;
       if (histLen > THRESHOLD) {
