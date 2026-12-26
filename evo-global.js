@@ -241,6 +241,36 @@ Propón UNA mejora concreta en el código de agentePensar (una nueva regla, o un
     }
   };
 
+
+  // ═══════════════════════════════════════════════════════════
+  // 🧬 RAG (Vectorize + Workers AI) — Fase 4
+  // ═══════════════════════════════════════════════════════════
+  EvoGlobal.ragQuery = async function (query) {
+    try {
+      const r = await fetch(WORKER_URL + "/rag/query", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query })
+      });
+      if (!r.ok) return null;
+      const data = await r.json();
+      return data.ok ? { respuesta: data.respuesta, matches: data.matches || 0 } : null;
+    } catch (e) { return null; }
+  };
+
+  EvoGlobal.ragIndex = async function (text, id) {
+    try {
+      const r = await fetch(WORKER_URL + "/rag/index", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, id: id || ("analisis_" + Date.now()) })
+      });
+      if (!r.ok) return false;
+      const data = await r.json();
+      return data.ok === true;
+    } catch (e) { return false; }
+  };
+
   // Asignar funciones a EvoGlobal
   EvoGlobal.leerEstado = leerEstado;
   EvoGlobal.obtenerConfig = obtenerConfig;
