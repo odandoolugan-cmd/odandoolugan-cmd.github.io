@@ -630,7 +630,18 @@ Propón UNA mejora concreta en el código de agentePensar (una nueva regla, o un
   };
 
   console.log("[evo-global] definiendo agenteCiclo");
-  EvoGlobal.agenteCiclo = async function (opts = {}) {
+  
+  // v1.0.37: registrar pasos de Auto-Evolución (Agent-Reach, WASM, IA, Setun)
+  window.EVO_PASOS = window.EVO_PASOS || [];
+  EvoGlobal.registrarPaso = function(nombre, resultado, ms) {
+    try {
+      window.EVO_PASOS.push({ nombre, resultado, ms: ms || 0, ts: new Date().toISOString() });
+      if (window.EVO_PASOS.length > 20) window.EVO_PASOS = window.EVO_PASOS.slice(-20);
+    } catch (e) {}
+  };
+  EvoGlobal.limpiarPasos = function() { window.EVO_PASOS = []; };
+
+EvoGlobal.agenteCiclo = async function (opts = {}) {
     const plan = await EvoGlobal.agentePensar();
     const resultado = await EvoGlobal.agenteActuar(plan, opts);
     const registro = {
@@ -656,7 +667,7 @@ Propón UNA mejora concreta en el código de agentePensar (una nueva regla, o un
         estado.historial.push({ gen: estado.generacion, ts: registro.ts, agente: registro.plan, setun: setunActual });
         estado.historial = estado.historial.slice(-20);
         estado.agente_log = estado.agente_log || [];
-        estado.agente_log.push({ ts: new Date().toISOString(), accion: plan.acciones.map(a => a.tipo), resultado });
+        estado.agente_log.push({ ts: new Date().toISOString(), accion: plan.acciones.map(a => a.tipo), resultado, pasos: (window.EVO_PASOS || []).slice(-10) });
         estado.agente_log = estado.agente_log.slice(-20);
         if (setunActual) {
           estado.agente_setun = {
