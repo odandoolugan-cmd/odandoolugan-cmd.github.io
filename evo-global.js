@@ -512,32 +512,60 @@ Propón UNA mejora concreta en el código de agentePensar (una nueva regla, o un
     } catch (e) {}
 
     
-    // Regla 13: RAG (parsear la respuesta y proponer cambio, requiere confirmación)
+    // Regla 13: RAG (prompt JSON + parseo tolerante + fallback regex, requiere confirmación)
     // (Fase 5: integrar RAG al agente)
     try {
       if (typeof EvoGlobal.ragQuery === 'function') {
-        const rag = await EvoGlobal.ragQuery('¿Qué ajuste de umbralCalidad o proveedoresPrioritarios recomiendas según los análisis anteriores?');
+        const PROVEEDORES_CONOCIDOS = ['Pollinations','Mistral AI','Google','Cerebras','OpenRouter','Orca Router','Z.ai','GitHub','Ollama Cloud'];
+        const promptRag = 'Responde SOLO con un JSON válido, sin texto adicional: '
+          + '{"umbralCalidad": <número entre 0.5 y 1.0>, "proveedoresPrioritarios": ["<prov1>", "<prov2>"]}. '
+          + 'Basado en los análisis anteriores, ¿qué umbralCalidad y qué proveedores (SOLO de esta lista: '
+          + PROVEEDORES_CONOCIDOS.join(', ') + ') recomiendas priorizar?';
+        const rag = await EvoGlobal.ragQuery(promptRag);
         if (rag && rag.respuesta) {
-          const matchUmbral = rag.respuesta.match(/umbral[_\s]?calidad[^0-9]*([0-9.]+)/i);
-          // Parseo de proveedores conocidos en la respuesta de RAG
-          const PROVEEDORES_CONOCIDOS = ['Pollinations','Mistral AI','Google','Cerebras','OpenRouter','Orca Router','Z.ai','GitHub','Ollama Cloud'];
-          const proveedoresDetectados = PROVEEDORES_CONOCIDOS.filter(p => {
-            const re = new RegExp('\\b' + p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i');
-            return re.test(rag.respuesta);
-          });
-          let cambio = {};
-          let motivo = 'RAG (contexto): ' + rag.respuesta.slice(0, 200);
-          if (matchUmbral) {
-            const nuevoUmbral = parseFloat(matchUmbral[1]);
-            if (nuevoUmbral >= 0.5 && nuevoUmbral <= 1) {
-              cambio.umbralCalidad = nuevoUmbral;
-              motivo = 'RAG sugiere umbralCalidad ' + nuevoUmbral + ': ' + rag.respuesta.slice(0, 150);
+          console.log('[agente] RAG raw:', String(rag.respuesta).slice(0, 200));
+          const texto = String(rag.respuesta);
+          // 1) Intentar JSON directo (tolerando fences ```json ... ```)
+          let parsed = null;
+          try {
+            const limpio = texto.replace(/```json/gi, '').replace(/```/g, '').trim();
+            parsed = JSON.parse(limpio);
+          } catch (e) {
+            const mJson = texto.match(/\{[\s\S]*?\}/);
+            if (mJson) {
+              try { parsed = JSON.parse(mJson[0]); } catch (e2) {}
             }
           }
-          if (proveedoresDetectados.length >= 2) {
-            cambio.proveedoresPrioritarios = proveedoresDetectados;
-            if (!matchUmbral) {
-              motivo = 'RAG sugiere proveedores: ' + proveedoresDetectados.join(', ') + ': ' + rag.respuesta.slice(0, 150);
+          // 2) Fallback regex (si no hay JSON válido)
+          const matchUmbral = texto.match(/umbral[_\s]?calidad["']?\s*[:=]?\s*([0-9.]+)/i);
+          const proveedoresDetectados = PROVEEDORES_CONOCIDOS.filter(p => {
+            const re = new RegExp('\\b' + p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i');
+            return re.test(texto);
+          });
+          let cambio = {};
+          let motivo = 'RAG (contexto): ' + texto.slice(0, 200);
+          // Umbral: JSON o regex
+          let nuevoUmbral = null;
+          if (parsed && typeof parsed.umbralCalidad === 'number') {
+            nuevoUmbral = parsed.umbralCalidad;
+          } else if (matchUmbral) {
+            nuevoUmbral = parseFloat(matchUmbral[1]);
+          }
+          if (nuevoUmbral !== null && nuevoUmbral >= 0.5 && nuevoUmbral <= 1) {
+            cambio.umbralCalidad = nuevoUmbral;
+            motivo = 'RAG sugiere umbralCalidad ' + nuevoUmbral + ': ' + texto.slice(0, 150);
+          }
+          // Proveedores: JSON o regex
+          let provs = null;
+          if (parsed && Array.isArray(parsed.proveedoresPrioritarios)) {
+            provs = parsed.proveedoresPrioritarios.filter(p => PROVEEDORES_CONOCIDOS.includes(p));
+          } else if (proveedoresDetectados.length >= 2) {
+            provs = proveedoresDetectados;
+          }
+          if (provs && provs.length >= 2) {
+            cambio.proveedoresPrioritarios = provs;
+            if (nuevoUmbral === null) {
+              motivo = 'RAG sugiere proveedores: ' + provs.join(', ') + ': ' + texto.slice(0, 150);
             }
           }
           if (Object.keys(cambio).length > 0) {
