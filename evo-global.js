@@ -519,6 +519,12 @@ Propón UNA mejora concreta en el código de agentePensar (una nueva regla, o un
         const rag = await EvoGlobal.ragQuery('¿Qué ajuste de umbralCalidad o proveedoresPrioritarios recomiendas según los análisis anteriores?');
         if (rag && rag.respuesta) {
           const matchUmbral = rag.respuesta.match(/umbral[_\s]?calidad[^0-9]*([0-9.]+)/i);
+          // Parseo de proveedores conocidos en la respuesta de RAG
+          const PROVEEDORES_CONOCIDOS = ['Pollinations','Mistral AI','Google','Cerebras','OpenRouter','Orca Router','Z.ai','GitHub','Ollama Cloud'];
+          const proveedoresDetectados = PROVEEDORES_CONOCIDOS.filter(p => {
+            const re = new RegExp('\\b' + p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i');
+            return re.test(rag.respuesta);
+          });
           let cambio = {};
           let motivo = 'RAG (contexto): ' + rag.respuesta.slice(0, 200);
           if (matchUmbral) {
@@ -526,6 +532,12 @@ Propón UNA mejora concreta en el código de agentePensar (una nueva regla, o un
             if (nuevoUmbral >= 0.5 && nuevoUmbral <= 1) {
               cambio.umbralCalidad = nuevoUmbral;
               motivo = 'RAG sugiere umbralCalidad ' + nuevoUmbral + ': ' + rag.respuesta.slice(0, 150);
+            }
+          }
+          if (proveedoresDetectados.length >= 2) {
+            cambio.proveedoresPrioritarios = proveedoresDetectados;
+            if (!matchUmbral) {
+              motivo = 'RAG sugiere proveedores: ' + proveedoresDetectados.join(', ') + ': ' + rag.respuesta.slice(0, 150);
             }
           }
           if (Object.keys(cambio).length > 0) {
