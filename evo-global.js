@@ -25,7 +25,7 @@
 
 
   const RUTAS = ['config_evolucion.json', 'prompts.json', 'weights.json', 'evolution_state.json'];
-  const COOLDOWN_MS = 0; // temporalmente 0 para limpiar cooldown (revertir después) // temporalmente 0 para limpiar cooldown (revertir después)
+  const COOLDOWN_MS = 60 * 60 * 1000; // 1 hora // temporalmente 0 para limpiar cooldown (revertir después)
   async function leerArchivo(nombre) {
     try {
       // Leer de KV (vía Worker GET /file/{nombre}) en vez de RAW_BASE
