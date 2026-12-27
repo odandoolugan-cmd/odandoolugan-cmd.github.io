@@ -627,12 +627,27 @@ Propón UNA mejora concreta en el código de agentePensar (una nueva regla, o un
             ultima_ejecucion: registro.ts
           };
         }
-        // Reactivado con throttle: solo escribe si se aplicaron cambios (evita 429 KV)
+        // Reactivado con throttle 60s + backoff 429 (evita saturar KV)
         if (resultado && resultado.aplicadas > 0) {
-          try {
-            await EvoGlobal.escribirArchivo('evolution_state.json', estado, '🤖 Agente: registro de decisión');
-          } catch (e) {
-            console.warn('[agente] escribirArchivo falló (KV 429?):', e.message);
+          const ahora = Date.now();
+          const backoffHasta = parseInt(localStorage.getItem('evo_kv_backoff_hasta') || '0', 10);
+          const lastWrite = parseInt(localStorage.getItem('evo_last_state_write') || '0', 10);
+          if (ahora < backoffHasta) {
+            console.log('[agente] escribirArchivo omitido (backoff 429 activo hasta ' + new Date(backoffHasta).toISOString() + ')');
+          } else if (ahora - lastWrite < 60000) {
+            console.log('[agente] escribirArchivo omitido (throttle 60s)');
+          } else {
+            try {
+              await EvoGlobal.escribirArchivo('evolution_state.json', estado, '🤖 Agente: registro de decisión');
+              localStorage.setItem('evo_last_state_write', ahora.toString());
+              localStorage.removeItem('evo_kv_backoff_hasta');
+            } catch (e) {
+              console.warn('[agente] escribirArchivo falló:', e.message);
+              if (String(e.message || e).includes('429')) {
+                localStorage.setItem('evo_kv_backoff_hasta', (ahora + 10 * 60 * 1000).toString());
+                console.warn('[agente] backoff 429 activado 10 min');
+              }
+            }
           }
         }
       }
