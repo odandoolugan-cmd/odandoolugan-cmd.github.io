@@ -627,7 +627,14 @@ Propón UNA mejora concreta en el código de agentePensar (una nueva regla, o un
             ultima_ejecucion: registro.ts
           };
         }
-        // await EvoGlobal.escribirArchivo('evolution_state.json', estado, '🤖 Agente: registro de decisión'); // DESACTIVADO: 429 KV
+        // Reactivado con throttle: solo escribe si se aplicaron cambios (evita 429 KV)
+        if (resultado && resultado.aplicadas > 0) {
+          try {
+            await EvoGlobal.escribirArchivo('evolution_state.json', estado, '🤖 Agente: registro de decisión');
+          } catch (e) {
+            console.warn('[agente] escribirArchivo falló (KV 429?):', e.message);
+          }
+        }
       }
     } catch (e) {}
     try {
