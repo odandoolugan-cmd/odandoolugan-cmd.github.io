@@ -683,14 +683,19 @@ EvoGlobal.agenteCiclo = async function (opts = {}) {
           const ahora = Date.now();
           const backoffHasta = parseInt(localStorage.getItem('evo_kv_backoff_hasta') || '0', 10);
           const lastWrite = parseInt(localStorage.getItem('evo_last_state_write') || '0', 10);
+          // v1.0.58: forzar escritura si hay un ciclo nuevo con pasos nuevos
+          const cicloKey = String(registro.ts || '');
+          const ultimoCicloPersistido = localStorage.getItem('evo_last_log_ciclo') || '';
+          const hayLogNuevo = Boolean(cicloKey && cicloKey !== ultimoCicloPersistido);
           if (ahora < backoffHasta) {
             console.log('[agente] escribirArchivo omitido (backoff 429 activo hasta ' + new Date(backoffHasta).toISOString() + ')');
-          } else if (ahora - lastWrite < 60000) {
-            console.log('[agente] escribirArchivo omitido (throttle 60s)');
+          } else if (!hayLogNuevo && ahora - lastWrite < 30000) {
+            console.log('[agente] escribirArchivo omitido (throttle 30s)');
           } else {
             try {
               await EvoGlobal.escribirArchivo('evolution_state.json', estado, '🤖 Agente: registro de decisión');
               localStorage.setItem('evo_last_state_write', ahora.toString());
+              if (cicloKey) localStorage.setItem('evo_last_log_ciclo', cicloKey);
               localStorage.removeItem('evo_kv_backoff_hasta');
             } catch (e) {
               console.warn('[agente] escribirArchivo falló:', e.message);
