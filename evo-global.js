@@ -656,6 +656,7 @@ function validarPayloadEstado(payload) {
 }
 
 EvoGlobal.cerrarCiclo = async function(runId, pasosFinales) {
+  console.log('[agente] cerrarCiclo llamado:', runId, 'pasos:', (pasosFinales || []).length);
   try {
     if (!runId) return;
     const ahora = Date.now();
@@ -697,7 +698,7 @@ EvoGlobal.cerrarCiclo = async function(runId, pasosFinales) {
     localStorage.setItem('evo_last_log_ciclo', String(actual.ts || runId));
     localStorage.removeItem('evo_kv_backoff_hasta');
   } catch (e) {
-    console.warn('[agente] cerrarCiclo falló:', e.message);
+    console.warn('[agente] cerrarCiclo falló:', e.message, e.stack);
   }
 };
 
