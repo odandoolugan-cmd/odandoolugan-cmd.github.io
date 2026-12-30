@@ -641,6 +641,20 @@ Propón UNA mejora concreta en el código de agentePensar (una nueva regla, o un
   };
   EvoGlobal.limpiarPasos = function() { window.EVO_PASOS = []; };
 
+// v1.0.62: validación local de JSON (evita corromper KV si el payload no es válido)
+function validarPayloadEstado(payload) {
+  try {
+    const obj = typeof payload === 'string' ? JSON.parse(payload) : payload;
+    if (!obj || typeof obj !== 'object') return { ok: false, motivo: 'no-object' };
+    if (obj.agente_log && !Array.isArray(obj.agente_log)) {
+      return { ok: false, motivo: 'agente_log-not-array' };
+    }
+    return { ok: true, data: obj };
+  } catch (e) {
+    return { ok: false, motivo: e.message };
+  }
+}
+
 EvoGlobal.cerrarCiclo = async function(runId, pasosFinales) {
   try {
     if (!runId) return;
@@ -671,6 +685,12 @@ EvoGlobal.cerrarCiclo = async function(runId, pasosFinales) {
 
     actual.pasos = pasosMerged.slice(-10);
 
+    // v1.0.62: validar antes de escribir (evita corromper KV)
+    const _val = validarPayloadEstado(estado);
+    if (!_val.ok) {
+      console.warn('[agente] cerrarCiclo: payload inválido, no se escribe:', _val.motivo);
+      return;
+    }
     await EvoGlobal.escribirArchivo('evolution_state.json', estado, '🤖 Agente: cierre de ciclo');
     localStorage.setItem('evo_last_state_write', Date.now().toString());
     localStorage.setItem('evo_last_log_ciclo', String(actual.ts || runId));
