@@ -641,6 +641,45 @@ Propón UNA mejora concreta en el código de agentePensar (una nueva regla, o un
   };
   EvoGlobal.limpiarPasos = function() { window.EVO_PASOS = []; };
 
+EvoGlobal.cerrarCiclo = async function(runId, pasosFinales) {
+  try {
+    if (!runId) return;
+    const ahora = Date.now();
+    const backoffHasta = parseInt(localStorage.getItem('evo_kv_backoff_hasta') || '0', 10);
+    if (ahora < backoffHasta) return;
+
+    const estado = await EvoGlobal.leerEstado();
+    if (!estado || !Array.isArray(estado.agente_log) || estado.agente_log.length === 0) return;
+
+    const idx = estado.agente_log.findIndex(e => e && e.ts === runId);
+    const actual = idx !== -1 ? estado.agente_log[idx] : estado.agente_log[estado.agente_log.length - 1];
+    if (!actual) return;
+
+    const pasosActuales = Array.isArray(actual.pasos) ? actual.pasos : [];
+    const entrantes = Array.isArray(pasosFinales) ? pasosFinales : [];
+    const pasosMerged = [];
+    const seen = new Set();
+
+    for (const p of [...pasosActuales, ...entrantes]) {
+      if (!p) continue;
+      const key = `${p.nombre || ''}|${p.resultado || ''}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        pasosMerged.push(p);
+      }
+    }
+
+    actual.pasos = pasosMerged.slice(-10);
+
+    await EvoGlobal.escribirArchivo('evolution_state.json', estado, '🤖 Agente: cierre de ciclo');
+    localStorage.setItem('evo_last_state_write', Date.now().toString());
+    localStorage.setItem('evo_last_log_ciclo', String(actual.ts || runId));
+    localStorage.removeItem('evo_kv_backoff_hasta');
+  } catch (e) {
+    console.warn('[agente] cerrarCiclo falló:', e.message);
+  }
+};
+
 EvoGlobal.agenteCiclo = async function (opts = {}) {
     const plan = await EvoGlobal.agentePensar();
     const resultado = await EvoGlobal.agenteActuar(plan, opts);
@@ -693,7 +732,13 @@ EvoGlobal.agenteCiclo = async function (opts = {}) {
             console.log('[agente] escribirArchivo omitido (throttle 30s)');
           } else {
             try {
-              await EvoGlobal.escribirArchivo('evolution_state.json', estado, '🤖 Agente: registro de decisión');
+              if (opts && opts.auto === true) {
+      window.EVO_CICLO_ACTUAL = registro.ts;
+      console.log('[agente] auto-evolución: agente_log registrado, pendiente de cerrarCiclo');
+    }
+    if (!opts || opts.auto !== true) {
+      await EvoGlobal.escribirArchivo('evolution_state.json', estado, '🤖 Agente: registro de decisión');
+    }
               localStorage.setItem('evo_last_state_write', ahora.toString());
               if (cicloKey) localStorage.setItem('evo_last_log_ciclo', cicloKey);
               localStorage.removeItem('evo_kv_backoff_hasta');
