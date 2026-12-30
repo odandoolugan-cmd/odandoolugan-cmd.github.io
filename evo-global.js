@@ -671,17 +671,18 @@ EvoGlobal.cerrarCiclo = async function(runId, pasosFinales) {
 
     const pasosActuales = Array.isArray(actual.pasos) ? actual.pasos : [];
     const entrantes = Array.isArray(pasosFinales) ? pasosFinales : [];
-    const pasosMerged = [];
-    const seen = new Set();
-
+    // v1.0.63: dedup por nombre (quedarse con el último ts/resultado)
+    const porNombre = new Map();
     for (const p of [...pasosActuales, ...entrantes]) {
       if (!p) continue;
-      const key = `${p.nombre || ''}|${p.resultado || ''}`;
-      if (!seen.has(key)) {
-        seen.add(key);
-        pasosMerged.push(p);
+      const key = p.nombre || '';
+      if (!key) continue;
+      const prev = porNombre.get(key);
+      if (!prev || (p.ts && (!prev.ts || p.ts > prev.ts))) {
+        porNombre.set(key, p);
       }
     }
+    const pasosMerged = Array.from(porNombre.values());
 
     actual.pasos = pasosMerged.slice(-10);
 
